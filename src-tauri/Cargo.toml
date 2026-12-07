@@ -1,0 +1,38 @@
+[package]
+name = "github-desktop-lite"
+version = "3.4.9"
+description = "GitHub Desktop Lite - Tauri port"
+edition = "2021"
+
+[[bin]]
+name = "github-desktop-lite"
+path = "src/main.rs"
+
+[lib]
+name = "github_desktop_lite_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+tauri-plugin-http = "2"
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+dirs = "5"
+libc = "0.2"
+tokio = { version = "1", features = ["process", "io-util", "rt-multi-thread", "macros", "sync"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
