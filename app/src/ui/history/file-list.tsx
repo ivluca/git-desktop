@@ -4,6 +4,15 @@ import { mapStatus } from '../../lib/status'
 import { CommittedFileChange } from '../../models/status'
 import { ClickSource, List } from '../lib/list'
 import { CommittedFileItem } from './committed-file-item'
+import {
+  FileTreeRow,
+  FileViewMode,
+  getDisplayedFileRows,
+} from '../lib/file-tree'
+import {
+  FileListFilterBar,
+  FileTreeDirRowItem,
+} from '../lib/file-list-filter-bar'
 
 interface IFileListProps {
   readonly files: ReadonlyArray<CommittedFileChange>
@@ -19,6 +28,9 @@ interface IFileListProps {
 
 interface IFileListState {
   readonly focusedRow: number | null
+  readonly filterText: string
+  readonly viewMode: FileViewMode
+  readonly collapsedDirs: ReadonlySet<string>
 }
 
 /**
@@ -30,59 +42,153 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
 
     this.state = {
       focusedRow: null,
+      filterText: '',
+      viewMode: 'list',
+      collapsedDirs: new Set(),
     }
   }
 
-  private onSelectedRowChanged = (row: number) => {
-    const file = this.props.files[row]
-    this.props.onSelectedFileChanged(file)
-  }
-
-  private renderFile = (row: number) => {
-    return (
-      <CommittedFileItem
-        file={this.props.files[row]}
-        availableWidth={this.props.availableWidth}
-        focused={this.state.focusedRow === row}
-      />
+  private getDisplayedRows(): ReadonlyArray<FileTreeRow<CommittedFileChange>> {
+    return getDisplayedFileRows(
+      this.props.files,
+      this.state.filterText,
+      this.state.viewMode,
+      this.state.collapsedDirs
     )
   }
 
-  private selectedRowsForFile(): ReadonlyArray<number> {
-    const { selectedFile: file, files } = this.props
-    const fileIndex = file ? files.findIndex(f => f.path === file.path) : -1
-    return fileIndex >= 0 ? [fileIndex] : []
+  private onToggleDir = (dirPath: string) => {
+    this.setState(prev => {
+      const next = new Set(prev.collapsedDirs)
+      if (next.has(dirPath)) {
+        next.delete(dirPath)
+      } else {
+        next.add(dirPath)
+      }
+      return { collapsedDirs: next }
+    })
+  }
+
+  private onFilterTextChanged = (filterText: string) => {
+    this.setState({ filterText })
+  }
+
+  private onViewModeChanged = (viewMode: FileViewMode) => {
+    this.setState({ viewMode })
+  }
+
+  private onSelectedRowChanged = (row: number) => {
+    const item = this.getDisplayedRows()[row]
+    if (item && item.kind === 'file') {
+      this.props.onSelectedFileChanged(item.file)
+    }
+  }
+
+  private onRowClick = (row: number) => {
+    const item = this.getDisplayedRows()[row]
+    if (item && item.kind === 'dir') {
+      this.onToggleDir(item.dirPath)
+    }
+  }
+
+  private onRowDoubleClick = (row: number, source: ClickSource) => {
+    const item = this.getDisplayedRows()[row]
+    if (item && item.kind === 'file') {
+      this.props.onRowDoubleClick(item.originalIndex, source)
+    }
+  }
+
+  private renderFile = (row: number) => {
+    const item = this.getDisplayedRows()[row]
+    if (item === undefined) {
+      return <></>
+    }
+
+    if (item.kind === 'dir') {
+      return <FileTreeDirRowItem row={item} onToggleDir={this.onToggleDir} />
+    }
+
+    const indent = item.depth * 14
+    return (
+      <div
+        className={indent > 0 ? 'file-tree-file-wrap' : undefined}
+        style={indent > 0 ? { paddingLeft: `${indent}px` } : undefined}
+      >
+        <CommittedFileItem
+          file={item.file}
+          availableWidth={Math.max(0, this.props.availableWidth - indent)}
+          focused={this.state.focusedRow === row}
+        />
+      </div>
+    )
+  }
+
+  private selectedRowsForFile(
+    rows: ReadonlyArray<FileTreeRow<CommittedFileChange>>
+  ): ReadonlyArray<number> {
+    const { selectedFile: file } = this.props
+    if (file === null) {
+      return []
+    }
+    const idx = rows.findIndex(
+      r => r.kind === 'file' && r.file.path === file.path
+    )
+    return idx >= 0 ? [idx] : []
   }
 
   private onRowContextMenu = (
     row: number,
     event: React.MouseEvent<HTMLDivElement>
   ) => {
-    this.props.onContextMenu?.(this.props.files[row], event)
+    const item = this.getDisplayedRows()[row]
+    if (item && item.kind === 'file') {
+      this.props.onContextMenu?.(item.file, event)
+    }
   }
 
   private getFileAriaLabel = (row: number) => {
-    const file = this.props.files[row]
-    const { path, status } = file
+    const item = this.getDisplayedRows()[row]
+    if (!item) {
+      return ''
+    }
+    if (item.kind === 'dir') {
+      return `${item.name} folder (${item.fileCount} files)`
+    }
+    const { path, status } = item.file
     const fileStatus = mapStatus(status)
     return `${path} ${fileStatus}`
   }
 
   public render() {
+    const rows = this.getDisplayedRows()
+
     return (
       <div className="file-list">
+        <FileListFilterBar
+          filterText={this.state.filterText}
+          onFilterTextChanged={this.onFilterTextChanged}
+          viewMode={this.state.viewMode}
+          onViewModeChanged={this.onViewModeChanged}
+        />
         <List
           rowRenderer={this.renderFile}
-          rowCount={this.props.files.length}
+          rowCount={rows.length}
           rowHeight={29}
-          selectedRows={this.selectedRowsForFile()}
+          selectedRows={this.selectedRowsForFile(rows)}
           onSelectedRowChanged={this.onSelectedRowChanged}
-          onRowDoubleClick={this.props.onRowDoubleClick}
+          onRowClick={this.onRowClick}
+          onRowDoubleClick={this.onRowDoubleClick}
           onRowContextMenu={this.onRowContextMenu}
           onRowKeyboardFocus={this.onRowFocus}
           onRowBlur={this.onRowBlur}
           getRowAriaLabel={this.getFileAriaLabel}
-          invalidationProps={{ focusedRow: this.state.focusedRow }}
+          invalidationProps={{
+            focusedRow: this.state.focusedRow,
+            filterText: this.state.filterText,
+            viewMode: this.state.viewMode,
+            collapsedDirs: this.state.collapsedDirs,
+            files: this.props.files,
+          }}
         />
       </div>
     )

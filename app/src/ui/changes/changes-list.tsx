@@ -51,6 +51,15 @@ import classNames from 'classnames'
 import { hasWritePermission } from '../../models/github-repository'
 import { hasConflictedFiles } from '../../lib/status'
 import { createObservableRef } from '../lib/observable-ref'
+import {
+  FileTreeRow,
+  FileViewMode,
+  getDisplayedFileRows,
+} from '../lib/file-tree'
+import {
+  FileListFilterBar,
+  FileTreeDirRowItem,
+} from '../lib/file-list-filter-bar'
 import { TooltipDirection } from '../lib/tooltip'
 import { Popup } from '../../models/popup'
 import { EOL } from 'os'
@@ -229,6 +238,9 @@ interface IChangesListProps {
 interface IChangesState {
   readonly selectedRows: ReadonlyArray<number>
   readonly focusedRow: number | null
+  readonly filterText: string
+  readonly viewMode: FileViewMode
+  readonly collapsedDirs: ReadonlySet<string>
 }
 
 function getSelectedRowsFromProps(
@@ -259,7 +271,65 @@ export class ChangesList extends React.Component<
     this.state = {
       selectedRows: getSelectedRowsFromProps(props),
       focusedRow: null,
+      filterText: '',
+      viewMode: 'list',
+      collapsedDirs: new Set(),
     }
+  }
+
+  private getDisplayedRows(): ReadonlyArray<
+    FileTreeRow<WorkingDirectoryFileChange>
+  > {
+    return getDisplayedFileRows(
+      this.props.workingDirectory.files,
+      this.state.filterText,
+      this.state.viewMode,
+      this.state.collapsedDirs
+    )
+  }
+
+  private onToggleDir = (dirPath: string) => {
+    this.setState(prev => {
+      const next = new Set(prev.collapsedDirs)
+      if (next.has(dirPath)) {
+        next.delete(dirPath)
+      } else {
+        next.add(dirPath)
+      }
+      return { collapsedDirs: next }
+    })
+  }
+
+  private onFilterTextChanged = (filterText: string) => {
+    this.setState({ filterText })
+  }
+
+  private onViewModeChanged = (viewMode: FileViewMode) => {
+    this.setState({ viewMode })
+  }
+
+  private onDisplayedSelectionChanged = (displayedRows: ReadonlyArray<number>) => {
+    const rows = this.getDisplayedRows()
+    const mapped: number[] = []
+    for (const r of displayedRows) {
+      const item = rows[r]
+      if (item && item.kind === 'file') {
+        mapped.push(item.originalIndex)
+      }
+    }
+    this.props.onFileSelectionChanged(mapped)
+  }
+
+  private onDisplayedRowClick = (row: number, source: ClickSource) => {
+    const item = this.getDisplayedRows()[row]
+    if (!item) {
+      return
+    }
+    if (item.kind === 'dir') {
+      this.onToggleDir(item.dirPath)
+      return
+    }
+    this.props.onRowClick?.(item.originalIndex, source)
   }
 
   public componentWillReceiveProps(nextProps: IChangesListProps) {
@@ -283,14 +353,23 @@ export class ChangesList extends React.Component<
 
   private renderRow = (row: number): JSX.Element => {
     const {
-      workingDirectory,
       rebaseConflictState,
       isCommitting,
       onIncludeChanged,
       availableWidth,
     } = this.props
 
-    const file = workingDirectory.files[row]
+    const item = this.getDisplayedRows()[row]
+    if (item === undefined) {
+      return <></>
+    }
+
+    if (item.kind === 'dir') {
+      return <FileTreeDirRowItem row={item} onToggleDir={this.onToggleDir} />
+    }
+
+    const file = item.file
+    const indent = item.depth * 14
     const selection = file.selection.getSelectionType()
     const { submoduleStatus } = file.status
 
@@ -327,18 +406,31 @@ export class ChangesList extends React.Component<
       ? 'Only changes that have been committed within the submodule will be added to this repository. You need to commit any other modified or untracked changes in the submodule before including them in this repository.'
       : undefined
 
-    return (
+    const changedFile = (
       <ChangedFile
         file={file}
         include={isPartiallyCommittableSubmodule && include ? null : include}
         key={file.id}
         onIncludeChanged={onIncludeChanged}
-        availableWidth={availableWidth}
+        availableWidth={Math.max(0, availableWidth - indent)}
         disableSelection={disableSelection}
         checkboxTooltip={checkboxTooltip}
         focused={this.state.focusedRow === row}
       />
     )
+
+    if (indent > 0) {
+      return (
+        <div
+          className="file-tree-file-wrap"
+          style={{ paddingLeft: `${indent}px` }}
+        >
+          {changedFile}
+        </div>
+      )
+    }
+
+    return changedFile
   }
 
   private onDiscardAllChanges = () => {
@@ -711,8 +803,11 @@ export class ChangesList extends React.Component<
     row: number,
     event: React.MouseEvent<HTMLDivElement>
   ) => {
-    const { workingDirectory } = this.props
-    const file = workingDirectory.files[row]
+    const item = this.getDisplayedRows()[row]
+    if (!item || item.kind !== 'file') {
+      return
+    }
+    const file = item.file
 
     if (this.props.isCommitting) {
       return
@@ -947,9 +1042,12 @@ export class ChangesList extends React.Component<
   }
 
   private onRowDoubleClick = (row: number) => {
-    const file = this.props.workingDirectory.files[row]
+    const item = this.getDisplayedRows()[row]
+    if (!item || item.kind !== 'file') {
+      return
+    }
 
-    this.props.onOpenItemInExternalEditor(file.path)
+    this.props.onOpenItemInExternalEditor(item.file.path)
   }
 
   private onRowKeyDown = (
@@ -993,6 +1091,16 @@ export class ChangesList extends React.Component<
     const disableAllCheckbox =
       files.length === 0 || isCommitting || rebaseConflictState !== null
 
+    const displayedRows = this.getDisplayedRows()
+    const selectedSet = new Set(this.state.selectedRows)
+    const selectedDisplayedRows: number[] = []
+    for (let i = 0; i < displayedRows.length; i++) {
+      const item = displayedRows[i]
+      if (item.kind === 'file' && selectedSet.has(item.originalIndex)) {
+        selectedDisplayedRows.push(i)
+      }
+    }
+
     return (
       <>
         <div className="changes-list-container file-list">
@@ -1019,20 +1127,29 @@ export class ChangesList extends React.Component<
               {selectedChangesDescription}
             </div>
           </div>
+          <FileListFilterBar
+            filterText={this.state.filterText}
+            onFilterTextChanged={this.onFilterTextChanged}
+            viewMode={this.state.viewMode}
+            onViewModeChanged={this.onViewModeChanged}
+          />
           <List
             id="changes-list"
-            rowCount={files.length}
+            rowCount={displayedRows.length}
             rowHeight={RowHeight}
             rowRenderer={this.renderRow}
-            selectedRows={this.state.selectedRows}
+            selectedRows={selectedDisplayedRows}
             selectionMode="multi"
-            onSelectionChanged={this.props.onFileSelectionChanged}
+            onSelectionChanged={this.onDisplayedSelectionChanged}
             invalidationProps={{
               workingDirectory: workingDirectory,
               isCommitting: isCommitting,
               focusedRow: this.state.focusedRow,
+              filterText: this.state.filterText,
+              viewMode: this.state.viewMode,
+              collapsedDirs: this.state.collapsedDirs,
             }}
-            onRowClick={this.props.onRowClick}
+            onRowClick={this.onDisplayedRowClick}
             onRowDoubleClick={this.onRowDoubleClick}
             onRowKeyboardFocus={this.onRowFocus}
             onRowBlur={this.onRowBlur}

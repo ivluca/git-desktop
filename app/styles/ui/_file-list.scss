@@ -4,7 +4,173 @@
   // this value affects virtualized lists, and without it
   // you'll see react-virtualized just skip rendering
   // as the available vertical space is computed as zero
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  min-height: 0;
+
+  .file-list-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px var(--spacing-half);
+    border-bottom: var(--base-border);
+    background: var(--box-alt-background-color);
+    flex-shrink: 0;
+
+    .file-filter-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+
+      .filter-search-icon {
+        position: absolute;
+        left: 6px;
+        width: 12px;
+        height: 12px;
+        color: var(--text-secondary-color);
+        pointer-events: none;
+      }
+
+      .file-filter-input {
+        width: 100%;
+        height: 22px;
+        padding: 0 22px 0 22px;
+        border: var(--base-border);
+        border-radius: var(--border-radius);
+        background: var(--background-color);
+        color: var(--text-color);
+        font-size: var(--font-size-sm);
+        outline: none;
+
+        &:focus {
+          border-color: var(--focus-color);
+        }
+      }
+
+      .file-filter-clear {
+        position: absolute;
+        right: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary-color);
+        cursor: pointer;
+
+        &:hover {
+          color: var(--text-color);
+        }
+
+        .octicon {
+          width: 12px;
+          height: 12px;
+          margin: 0;
+        }
+      }
+    }
+
+    .file-view-mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      border: var(--base-border);
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      background: var(--background-color);
+
+      button {
+        -webkit-appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 20px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary-color);
+        cursor: pointer;
+
+        &:hover {
+          color: var(--text-color);
+          background: var(--box-alt-background-color);
+        }
+
+        &.active {
+          color: var(--text-color);
+          background: var(--box-selected-background-color);
+        }
+
+        & + button {
+          border-left: var(--base-border);
+        }
+
+        .octicon {
+          width: 12px;
+          height: 12px;
+          margin: 0;
+        }
+      }
+    }
+  }
+
+  .file-tree-dir-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    height: 100%;
+    padding-right: var(--spacing);
+    font-size: var(--font-size-sm);
+    color: var(--text-color);
+    cursor: pointer;
+
+    .dir-chevron {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      color: var(--text-secondary-color);
+    }
+
+    .dir-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      color: var(--text-secondary-color);
+    }
+
+    .dir-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .dir-count {
+      flex-shrink: 0;
+      padding: 0 5px;
+      border-radius: 10px;
+      background: var(--box-alt-background-color);
+      color: var(--text-secondary-color);
+      font-size: var(--font-size-xs);
+    }
+  }
+
+  .file-tree-file-wrap {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+  }
 
   .list-item {
     border-bottom: var(--base-border);
