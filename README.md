@@ -1,26 +1,48 @@
+<div align="center">
+
 # GitHub Desktop (Tauri 2 Linux Port)
 
-A lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey/desktop) powered by **Tauri 2 (Rust + WebKitGTK 4.1)**, reusing the familiar TypeScript/React/SCSS UI from `app/` without Electron overhead.
+A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey/desktop) powered by **Tauri 2 (Rust + WebKitGTK 4.1)**, keeping the familiar TypeScript/React/SCSS UI from `app/` without Electron overhead.
+
+![Platform](https://img.shields.io/badge/Platform-Linux%20(Ubuntu%2FDebian)-E95420?logo=ubuntu&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2.0-24C8DB?logo=tauri&logoColor=white)
+![Package](https://img.shields.io/badge/Bundle-.deb%20(~4.9%20MiB)-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+</div>
+
+---
 
 ## Highlights
 
+### Lightweight Native Architecture
 - **Tauri 2 + WebKitGTK 4.1** instead of Electron (~300 MB PSS across 3 processes).
-- **System Git**: Uses `/usr/bin/git` directly (optional `git-lfs`) instead of bundling `dugite`.
-- **Native Linux integration**:
+- **System Git**: Calls `/usr/bin/git` directly (with optional `git-lfs`) instead of bundling `dugite`.
+- **Native Linux Integration**:
   - Credential storage via `libsecret` (`keyring`).
   - HTTPS/OAuth requests via Rust `reqwest` (`native-tls`).
   - OAuth browser callback handling (`x-github-client://`, `x-github-desktop-auth://`, `x-github-desktop-dev-auth://`) via `tauri-plugin-single-instance` and `.desktop` MIME handlers.
   - Desktop notifications via `notify-send`.
-- **UI & Typography polish**:
-  - Built-in **Markdown Preview** (`Diff | Preview` toggle) for `.md` / `.markdown` files in both **Changes** and **History** views, with GFM tables, task lists, code wrapping, and sanitized link handling.
-  - Customizable **Diff & Preview** font family and font size in **File → Options → Diff & Preview**, and diff display/whitespace options in **File → Options → Appearance**.
-  - `JetBrains Mono` default for diff/code views and custom WebKitGTK styling for inputs, selects, checkboxes, dialogs, and floating toolbar dropdown menus.
-- **Trimmed bloat**: Removed telemetry (`StatsStore`, Usage setting, and 4-hour stats/updater background timers), unused Electron/Windows assets (`logos/`, Windows OpenSSH check), CI/Check Runs polling, Tutorial/Onboarding, Release Notes/Thank You popups, Emoji picker, and Co-authoring UI.
+
+### Markdown & Diff Experience
+- **Built-in Markdown Preview**: `Diff | Preview` toggle on `.md` / `.markdown` files in both **Changes** and **History** views, supporting GFM tables, task lists, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
+- **Copy File Path**: One-click copy button on `DiffHeader` to grab the relative file path.
+- **Custom Typography**: Dedicated **File -> Options -> Diff & Preview** tab to customize font family & font size for both Diff Code and Markdown Preview with live preview.
+- **Clean Diff Header**: Diff display (`Unified` / `Split`) and `Hide whitespace changes` moved into **File -> Options -> Appearance**.
+- **WebKitGTK Polish**: Custom styling for inputs, selects, checkboxes, scrollable dialogs at any window height, and floating toolbar dropdown menus.
+
+### Trimmed Bloat
+- Removed telemetry (`StatsStore`, Usage setting, and 4-hour stats/updater background timers).
+- Removed unused Electron/Windows assets (`logos/`, `windows-logo-64x64@2x.png`, `pretext-draft.md`, Windows OpenSSH check).
+- Disabled **Create New Repository** UI & `.gitignore` / license template bundles (`~1.37 MB` saved) for a focused existing-repo workflow.
+- Removed CI/Check Runs polling, Tutorial/Onboarding, Release Notes/Thank You popups, Emoji picker, and Co-authoring UI.
+
+---
 
 ## Prerequisites (Ubuntu / Debian)
 
 - **Git** (`git`, optionally `git-lfs`)
-- **Node.js** and **Rust** (`rustup` / `cargo`)
+- **Node.js** & **Rust** (`rustup` / `cargo`)
 - System libraries:
 
 ```sh
@@ -33,25 +55,20 @@ sudo apt install -y \
   libxdo-dev
 ```
 
-## Build & Package
+---
 
-1. Install JavaScript dependencies:
+## Build, Package & Run
+
+1. **Install JavaScript dependencies**:
 
 ```sh
 node vendor/yarn-1.21.1.js install --frozen-lockfile --ignore-scripts --ignore-engines
 ```
 
-2. Compile the Tauri frontend bundle:
+2. **Build `.deb` package** (compiles frontend + Rust binary):
 
 ```sh
-node vendor/yarn-1.21.1.js compile:tauri
-```
-
-3. Run or build the `.deb` package:
-
-```sh
-# Build .deb package
-./node_modules/.bin/tauri build --bundles deb
+node vendor/yarn-1.21.1.js tauri:build
 ```
 
 The generated `.deb` will be at:
@@ -60,20 +77,29 @@ The generated `.deb` will be at:
 src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb
 ```
 
-Install and run with:
+3. **Install & launch**:
 
 ```sh
-sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb"
+sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_4.0.13_amd64.deb"
 github-desktop
 ```
 
-*(If upgrading from the older `github-desktop` Electron package or `git-hub-desktop-lite`, remove the old package first with `sudo apt remove github-desktop` / `sudo dpkg -r git-hub-desktop-lite`.)*
+> **Development mode** (live frontend without building `.deb`):
+> ```sh
+> node vendor/yarn-1.21.1.js tauri:dev
+> ```
+
+---
 
 ## Project Structure
 
-- `app/` — Upstream React/TypeScript UI, SCSS styles (`app/styles/_webkit-inputs.scss`), Tauri browser shims (`app/shims/`), and Webpack config (`app/webpack.tauri.ts`).
-- `src-tauri/` — Tauri 2 Rust backend (`git.rs`, `ipc.rs`, `keychain.rs`, `init.rs`, `tauri.conf.json`, `desktop.hbs`).
+| Directory | Description |
+| --- | --- |
+| `app/` | Upstream React/TypeScript UI, SCSS styles (`_webkit-inputs.scss`, `_markdown-diff.scss`), Tauri browser shims (`app/shims/`), and Webpack config (`webpack.tauri.ts`). |
+| `src-tauri/` | Tauri 2 Rust backend (`git.rs`, `ipc.rs`, `keychain.rs`, `init.rs`, `tauri.conf.json`, `desktop.hbs`). |
+
+---
 
 ## License
 
-MIT — based on [desktop/desktop](https://github.com/desktop/desktop) and [shiftkey/desktop](https://github.com/shiftkey/desktop).
+MIT. Based on [desktop/desktop](https://github.com/desktop/desktop) and [shiftkey/desktop](https://github.com/shiftkey/desktop).

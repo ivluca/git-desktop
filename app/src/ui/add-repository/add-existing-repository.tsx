@@ -181,6 +181,7 @@ export class AddExistingRepository extends React.Component<
     const displayedMessage = (
       <>
         <p>This directory does not appear to be a Git repository.</p>
+        {/* Disabled: only adding existing repositories
         <p>
           Would you like to{' '}
           <LinkButton onClick={this.onCreateRepositoryClicked}>
@@ -188,11 +189,12 @@ export class AddExistingRepository extends React.Component<
           </LinkButton>{' '}
           here instead?
         </p>
+        */}
       </>
     )
 
     const screenReaderMessage =
-      'This directory does not appear to be a Git repository. Would you like to create a repository here instead?'
+      'This directory does not appear to be a Git repository.'
 
     return { screenReaderMessage, displayedMessage }
   }

@@ -13,6 +13,15 @@ const enc = (o: any) => (typeof o === 'string' ? o : o?.encoding)
 
 export const promises = {
   async readFile(path: string, o?: any) {
+    if (path.startsWith('/static/') || path.startsWith('static/')) {
+      const url = path.startsWith('/') ? path : `/${path}`
+      const res = await fetch(url)
+      if (!res.ok) {
+        throw Object.assign(new Error(`ENOENT: ${path}`), { code: 'ENOENT' })
+      }
+      const b = Buffer.from(await res.arrayBuffer())
+      return enc(o) ? b.toString(enc(o)) : b
+    }
     const b64 = await invoke<string>('fs_read', { path })
     const b = Buffer.from(b64, 'base64')
     return enc(o) ? b.toString(enc(o)) : b

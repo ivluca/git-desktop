@@ -923,6 +923,35 @@
       flex-shrink: 0;
     }
 
+    .copy-path-button {
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      margin-right: var(--spacing-half);
+      border: 1px solid transparent;
+      border-radius: var(--border-radius);
+      background: transparent;
+      color: var(--text-secondary-color);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text-color);
+        background: var(--box-alt-background-color);
+        border-color: var(--box-border-color);
+      }
+
+      .octicon {
+        margin-right: 0;
+        width: 14px;
+        height: 14px;
+      }
+    }
+
     .octicon.status {
       flex-shrink: 0;
       vertical-align: text-bottom;

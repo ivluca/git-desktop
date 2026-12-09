@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { clipboard } from 'electron'
 import { PathLabel } from '../lib/path-label'
 import { AppFileStatus } from '../../models/status'
 import { IDiff, DiffType } from '../../models/diff'
@@ -19,8 +20,40 @@ interface IDiffHeaderProps {
   readonly onShowMarkdownPreviewChanged?: (showMarkdownPreview: boolean) => void
 }
 
+interface IDiffHeaderState {
+  readonly copiedPath: boolean
+}
+
 /** Displays information about a file */
-export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
+export class DiffHeader extends React.Component<
+  IDiffHeaderProps,
+  IDiffHeaderState
+> {
+  private copiedTimeoutId: number | null = null
+
+  public constructor(props: IDiffHeaderProps) {
+    super(props)
+    this.state = { copiedPath: false }
+  }
+
+  public componentWillUnmount() {
+    if (this.copiedTimeoutId !== null) {
+      window.clearTimeout(this.copiedTimeoutId)
+    }
+  }
+
+  private onCopyPathClick = () => {
+    clipboard.writeText(this.props.path)
+    this.setState({ copiedPath: true })
+    if (this.copiedTimeoutId !== null) {
+      window.clearTimeout(this.copiedTimeoutId)
+    }
+    this.copiedTimeoutId = window.setTimeout(() => {
+      this.copiedTimeoutId = null
+      this.setState({ copiedPath: false })
+    }, 1500)
+  }
+
   public render() {
     const status = this.props.status
     const fileStatus = mapStatus(status)
@@ -28,6 +61,17 @@ export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
     return (
       <div className="header">
         <PathLabel path={this.props.path} status={this.props.status} />
+
+        <button
+          type="button"
+          className="copy-path-button"
+          aria-label="Copy file path"
+          onClick={this.onCopyPathClick}
+        >
+          <Octicon
+            symbol={this.state.copiedPath ? octicons.check : octicons.copy}
+          />
+        </button>
 
         {this.renderMarkdownToggle()}
 

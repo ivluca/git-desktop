@@ -97,13 +97,14 @@ export function buildDefaultMenu({
   const fileMenu: Electron.MenuItemConstructorOptions = {
     label: __DARWIN__ ? 'File' : '&File',
     submenu: [
-      {
-        label: __DARWIN__ ? 'New Repository…' : 'New &repository…',
-        id: 'new-repository',
-        click: emit('create-repository'),
-        accelerator: 'CmdOrCtrl+N',
-      },
-      separator,
+      // Disabled: only adding existing repositories
+      // {
+      //   label: __DARWIN__ ? 'New Repository…' : 'New &repository…',
+      //   id: 'new-repository',
+      //   click: emit('create-repository'),
+      //   accelerator: 'CmdOrCtrl+N',
+      // },
+      // separator,
       {
         label: __DARWIN__ ? 'Add Local Repository…' : 'Add &local repository…',
         id: 'add-local-repository',

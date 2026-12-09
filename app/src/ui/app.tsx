@@ -77,7 +77,8 @@ import { ConfirmRestart } from './preferences/confirm-restart'
 import { RepositorySettings } from './repository-settings'
 import { AppError } from './app-error'
 import { MissingRepository } from './missing-repository'
-import { AddExistingRepository, CreateRepository } from './add-repository'
+import { AddExistingRepository } from './add-repository'
+// import { CreateRepository } from './add-repository'
 import { CloneRepository } from './clone-repository'
 import { CreateBranch } from './create-branch'
 import { SignIn } from './sign-in'
@@ -438,7 +439,8 @@ export class App extends React.Component<IAppProps, IAppState> {
       case 'remove-repository':
         return this.removeRepository(this.getRepository())
       case 'create-repository':
-        return this.showCreateRepository()
+        // Disabled: only adding existing repositories
+        return
       case 'rename-branch':
         return this.renameBranch()
       case 'delete-branch':
@@ -1802,15 +1804,17 @@ export class App extends React.Component<IAppProps, IAppState> {
           />
         )
       case PopupType.CreateRepository:
-        return (
-          <CreateRepository
-            key="create-repository"
-            onDismissed={onPopupDismissedFn}
-            dispatcher={this.props.dispatcher}
-            initialPath={popup.path}
-            isTopMost={isTopMost}
-          />
-        )
+        // Disabled: only adding existing repositories
+        return null
+        // return (
+        //   <CreateRepository
+        //     key="create-repository"
+        //     onDismissed={onPopupDismissedFn}
+        //     dispatcher={this.props.dispatcher}
+        //     initialPath={popup.path}
+        //     isTopMost={isTopMost}
+        //   />
+        // )
       case PopupType.CloneRepository:
         return (
           <CloneRepository

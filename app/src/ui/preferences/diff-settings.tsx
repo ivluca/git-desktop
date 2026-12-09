@@ -224,7 +224,7 @@ export class DiffSettings extends React.Component<IDiffSettingsProps> {
               fontSize: `${previewFontSize}px`,
             }}
           >
-            <strong>Preview Heading</strong> — Tiếng Việt &amp; English sample
+            <strong>Preview Heading</strong> - Tiếng Việt &amp; English sample
             text.
           </div>
         </div>
