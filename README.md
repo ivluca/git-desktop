@@ -23,10 +23,12 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
   - HTTPS/OAuth requests via Rust `reqwest` (`native-tls`).
   - OAuth browser callback handling (`x-github-client://`, `x-github-desktop-auth://`, `x-github-desktop-dev-auth://`) via `tauri-plugin-single-instance` and `.desktop` MIME handlers.
   - Desktop notifications via `notify-send`.
+  - Built-in **Check for Updates** in **Help -> About** querying `ivluca/git-desktop` GitHub Releases.
 
 ### Markdown & Diff Experience
-- **Built-in Markdown Preview**: `Diff | Preview` toggle on `.md` / `.markdown` files in both **Changes** and **History** views, supporting GFM tables, task lists, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
-- **Copy File Path**: One-click copy button on `DiffHeader` to grab the relative file path.
+- **Built-in Markdown Preview & Split View**: `Diff | Split | Preview` toggle on `.md` / `.markdown` files in both **Changes** and **History** views, supporting side-by-side diff + preview, GFM tables, task lists, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
+- **File Filter & Tree View**: Filter changed files by name/extension and switch between flat **List** and collapsible folder **Tree** view in both **Changes** and **History**.
+- **Copy File Path**: One-click copy button next to the file path on `DiffHeader`.
 - **Custom Typography**: Dedicated **File -> Options -> Diff & Preview** tab to customize font family & font size for both Diff Code and Markdown Preview with live preview.
 - **Clean Diff Header**: Diff display (`Unified` / `Split`) and `Hide whitespace changes` moved into **File -> Options -> Appearance**.
 - **WebKitGTK Polish**: Custom styling for inputs, selects, checkboxes, scrollable dialogs at any window height, and floating toolbar dropdown menus.
