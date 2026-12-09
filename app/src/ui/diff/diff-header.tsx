@@ -3,28 +3,20 @@ import { PathLabel } from '../lib/path-label'
 import { AppFileStatus } from '../../models/status'
 import { IDiff, DiffType } from '../../models/diff'
 import { Octicon, iconForStatus } from '../octicons'
+import * as octicons from '../octicons/octicons.generated'
 import { mapStatus } from '../../lib/status'
-import { DiffOptions } from './diff-options'
+import { isMarkdownFile } from './markdown-diff'
 
 interface IDiffHeaderProps {
   readonly path: string
   readonly status: AppFileStatus
   readonly diff: IDiff | null
 
-  /** Whether we should display side by side diffs. */
-  readonly showSideBySideDiff: boolean
+  /** Whether to display rendered Markdown instead of the source diff. */
+  readonly showMarkdownPreview?: boolean
 
-  /** Called when the user changes the side by side diffs setting. */
-  readonly onShowSideBySideDiffChanged: (checked: boolean) => void
-
-  /** Whether we should hide whitespace in diffs. */
-  readonly hideWhitespaceInDiff: boolean
-
-  /** Called when the user changes the hide whitespace in diffs setting. */
-  readonly onHideWhitespaceInDiffChanged: (checked: boolean) => Promise<void>
-
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
+  /** Called when the user toggles between source diff and Markdown preview. */
+  readonly onShowMarkdownPreviewChanged?: (showMarkdownPreview: boolean) => void
 }
 
 /** Displays information about a file */
@@ -37,7 +29,7 @@ export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
       <div className="header">
         <PathLabel path={this.props.path} status={this.props.status} />
 
-        {this.renderDiffOptions()}
+        {this.renderMarkdownToggle()}
 
         <Octicon
           symbol={iconForStatus(status)}
@@ -48,22 +40,59 @@ export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
     )
   }
 
-  private renderDiffOptions() {
-    if (this.props.diff?.kind === DiffType.Submodule) {
+  private onShowDiffClick = () => {
+    this.props.onShowMarkdownPreviewChanged?.(false)
+  }
+
+  private onShowMarkdownPreviewClick = () => {
+    this.props.onShowMarkdownPreviewChanged?.(true)
+  }
+
+  private renderMarkdownToggle() {
+    const {
+      path,
+      diff,
+      showMarkdownPreview,
+      onShowMarkdownPreviewChanged,
+    } = this.props
+
+    if (
+      onShowMarkdownPreviewChanged === undefined ||
+      !isMarkdownFile(path) ||
+      diff?.kind === DiffType.Submodule
+    ) {
       return null
     }
 
+    const isPreview = showMarkdownPreview === true
+
     return (
-      <DiffOptions
-        isInteractiveDiff={true}
-        onHideWhitespaceChangesChanged={
-          this.props.onHideWhitespaceInDiffChanged
-        }
-        hideWhitespaceChanges={this.props.hideWhitespaceInDiff}
-        onShowSideBySideDiffChanged={this.props.onShowSideBySideDiffChanged}
-        showSideBySideDiff={this.props.showSideBySideDiff}
-        onDiffOptionsOpened={this.props.onDiffOptionsOpened}
-      />
+      <div
+        className="markdown-view-toggle"
+        role="group"
+        aria-label="Markdown view mode"
+      >
+        <button
+          type="button"
+          className={!isPreview ? 'active' : undefined}
+          aria-pressed={!isPreview}
+          aria-label="Display source diff"
+          onClick={this.onShowDiffClick}
+        >
+          <Octicon symbol={octicons.code} />
+          <span>Diff</span>
+        </button>
+        <button
+          type="button"
+          className={isPreview ? 'active' : undefined}
+          aria-pressed={isPreview}
+          aria-label="Display rendered Markdown"
+          onClick={this.onShowMarkdownPreviewClick}
+        >
+          <Octicon symbol={octicons.eye} />
+          <span>Preview</span>
+        </button>
+      </div>
     )
   }
 }

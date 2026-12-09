@@ -196,11 +196,13 @@ const HourInMilliseconds = MinuteInMilliseconds * 60
 /**
  * Check for updates every 4 hours
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const UpdateCheckInterval = 4 * HourInMilliseconds
 
 /**
  * Send usage stats every 4 hours
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const SendStatsInterval = 4 * HourInMilliseconds
 
 interface IAppProps {
@@ -348,24 +350,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     // Loading emoji is super important but maybe less important that loading
     // the app. So defer it until we have some breathing space.
 
-    this.props.dispatcher.reportStats()
-    setInterval(() => this.props.dispatcher.reportStats(), SendStatsInterval)
-
     this.props.dispatcher.installGlobalLFSFilters(false)
-
-    // We only want to automatically check for updates on beta and prod
-    if (
-      __RELEASE_CHANNEL__ !== 'development' &&
-      __RELEASE_CHANNEL__ !== 'test'
-    ) {
-      setInterval(() => this.checkForUpdates(true), UpdateCheckInterval)
-      this.checkForUpdates(true)
-    } else if (await updateStore.isUpdateShowcase()) {
-      // The only purpose of this call is so we can see the showcase on dev/test
-      // env. Prod and beta environment will trigger this during automatic check
-      // for updates.
-      this.props.dispatcher.setUpdateShowCaseVisibility(true)
-    }
 
     log.info(`launching: ${getVersion()} (${getOS()})`)
     log.info(`execPath: '${process.execPath}'`)
@@ -1759,6 +1744,12 @@ export class App extends React.Component<IAppProps, IAppState> {
             selectedShell={this.state.selectedShell}
             selectedTheme={this.state.selectedTheme}
             selectedTabSize={this.state.selectedTabSize}
+            hideWhitespaceInDiff={this.state.hideWhitespaceInChangesDiff}
+            showSideBySideDiff={this.state.showSideBySideDiff}
+            diffFontFamily={this.state.diffFontFamily}
+            diffFontSize={this.state.diffFontSize}
+            previewFontFamily={this.state.previewFontFamily}
+            previewFontSize={this.state.previewFontSize}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
             useCustomShell={this.state.useCustomShell}
@@ -3477,12 +3468,25 @@ export class App extends React.Component<IAppProps, IAppState> {
       : this.state.currentTheme
 
     const currentTabSize = this.state.selectedTabSize
+    const chromeStyle: React.CSSProperties & Record<string, string | number> = {
+      tabSize: currentTabSize,
+      '--diff-font-size': `${this.state.diffFontSize}px`,
+      '--preview-font-size': `${this.state.previewFontSize}px`,
+    }
+
+    if (this.state.diffFontFamily.trim().length > 0) {
+      chromeStyle['--diff-font-family'] = this.state.diffFontFamily.trim()
+    }
+
+    if (this.state.previewFontFamily.trim().length > 0) {
+      chromeStyle['--preview-font-family'] = this.state.previewFontFamily.trim()
+    }
 
     return (
       <div
         id="desktop-app-chrome"
         className={className}
-        style={{ tabSize: currentTabSize }}
+        style={chromeStyle}
       >
         <AppTheme theme={currentTheme} />
         {this.renderTitlebar()}

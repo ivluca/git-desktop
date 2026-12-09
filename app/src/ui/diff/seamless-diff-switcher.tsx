@@ -112,6 +112,11 @@ interface ISeamlessDiffSwitcherProps {
   // Used in getDerivedStateFromProps, no-unused-prop-types doesn't know that
   // eslint-disable-next-line react/no-unused-prop-types
   readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
+
+  /** Whether to display rendered Markdown instead of the source diff. */
+  // Used in getDerivedStateFromProps, no-unused-prop-types doesn't know that
+  // eslint-disable-next-line react/no-unused-prop-types
+  readonly showMarkdownPreview?: boolean
 }
 
 interface ISeamlessDiffSwitcherState {
@@ -340,6 +345,7 @@ export class SeamlessDiffSwitcher extends React.Component<
       onOpenSubmodule,
       onChangeImageDiffType,
       onHideWhitespaceInDiffChanged,
+      showMarkdownPreview,
     } = this.state.propSnapshot
 
     const className = classNames('seamless-diff-switcher', {
@@ -378,6 +384,7 @@ export class SeamlessDiffSwitcher extends React.Component<
             onHideWhitespaceInDiffChanged={
               isLoadingDiff ? noop : onHideWhitespaceInDiffChanged
             }
+            showMarkdownPreview={showMarkdownPreview}
           />
         ) : null}
         {loadingIndicator}

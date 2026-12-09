@@ -1479,7 +1479,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "github-desktop-lite"
+name = "github-desktop"
 version = "4.0.13"
 dependencies = [
  "base64 0.22.1",

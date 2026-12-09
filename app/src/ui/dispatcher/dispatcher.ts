@@ -2453,6 +2453,22 @@ export class Dispatcher {
   public setSelectedTabSize(tabSize: number) {
     return this.appStore._setSelectedTabSize(tabSize)
   }
+
+  public setDiffFontFamily(fontFamily: string) {
+    return this.appStore._setDiffFontFamily(fontFamily)
+  }
+
+  public setDiffFontSize(fontSize: number) {
+    return this.appStore._setDiffFontSize(fontSize)
+  }
+
+  public setPreviewFontFamily(fontFamily: string) {
+    return this.appStore._setPreviewFontFamily(fontFamily)
+  }
+
+  public setPreviewFontSize(fontSize: number) {
+    return this.appStore._setPreviewFontSize(fontSize)
+  }
   /*
    * Set the title bar style for the application
    */

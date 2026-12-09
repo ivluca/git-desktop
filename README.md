@@ -12,9 +12,10 @@ A lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey/deskt
   - OAuth browser callback handling (`x-github-client://`, `x-github-desktop-auth://`, `x-github-desktop-dev-auth://`) via `tauri-plugin-single-instance` and `.desktop` MIME handlers.
   - Desktop notifications via `notify-send`.
 - **UI & Typography polish**:
-  - `JetBrains Mono` (`13px`) for diff/code views.
-  - Custom WebKitGTK styling for inputs, selects, checkboxes, dialogs, and floating toolbar dropdown menus.
-- **Trimmed bloat**: Removed telemetry (`StatsStore` & Usage setting), CI/Check Runs polling, Tutorial/Onboarding, Release Notes/Thank You popups, Emoji picker, and Co-authoring UI.
+  - Built-in **Markdown Preview** (`Diff | Preview` toggle) for `.md` / `.markdown` files in both **Changes** and **History** views, with GFM tables, task lists, code wrapping, and sanitized link handling.
+  - Customizable **Diff & Preview** font family and font size in **File → Options → Diff & Preview**, and diff display/whitespace options in **File → Options → Appearance**.
+  - `JetBrains Mono` default for diff/code views and custom WebKitGTK styling for inputs, selects, checkboxes, dialogs, and floating toolbar dropdown menus.
+- **Trimmed bloat**: Removed telemetry (`StatsStore`, Usage setting, and 4-hour stats/updater background timers), unused Electron/Windows assets (`logos/`, Windows OpenSSH check), CI/Check Runs polling, Tutorial/Onboarding, Release Notes/Thank You popups, Emoji picker, and Co-authoring UI.
 
 ## Prerequisites (Ubuntu / Debian)
 
@@ -59,10 +60,11 @@ The generated `.deb` will be at:
 src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb
 ```
 
-Install with:
+Install and run with:
 
 ```sh
-sudo dpkg -i "src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb"
+sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb"
+github-desktop
 ```
 
 *(If upgrading from the older `github-desktop` Electron package or `git-hub-desktop-lite`, remove the old package first with `sudo apt remove github-desktop` / `sudo dpkg -r git-hub-desktop-lite`.)*

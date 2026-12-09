@@ -3,6 +3,7 @@ export enum PreferencesTab {
   Integrations,
   Git,
   Appearance,
+  Diff,
   Notifications,
   Prompts,
   Advanced,

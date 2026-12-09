@@ -293,6 +293,18 @@ export interface IAppState {
   /** The selected tab size preference */
   readonly selectedTabSize: number
 
+  /** Custom font family for diff code (empty string uses default) */
+  readonly diffFontFamily: string
+
+  /** Custom font size (in px) for diff code */
+  readonly diffFontSize: number
+
+  /** Custom font family for Markdown preview (empty string uses default) */
+  readonly previewFontFamily: string
+
+  /** Custom font size (in px) for Markdown preview */
+  readonly previewFontSize: number
+
   /** The selected title bar style for the application */
   readonly titleBarStyle: TitleBarStyle
 

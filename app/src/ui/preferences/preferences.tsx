@@ -21,6 +21,7 @@ import {
   InvalidGitAuthorNameMessage,
 } from '../lib/identifier-rules'
 import { Appearance } from './appearance'
+import { DiffSettings } from './diff-settings'
 import { ApplicationTheme } from '../lib/application-theme'
 import { TitleBarStyle } from '../lib/title-bar-style'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
@@ -83,6 +84,12 @@ interface IPreferencesProps {
   readonly onOpenFileInExternalEditor: (path: string) => void
   readonly underlineLinks: boolean
   readonly showDiffCheckMarks: boolean
+  readonly hideWhitespaceInDiff: boolean
+  readonly showSideBySideDiff: boolean
+  readonly diffFontFamily: string
+  readonly diffFontSize: number
+  readonly previewFontFamily: string
+  readonly previewFontSize: number
 }
 
 interface IPreferencesState {
@@ -135,6 +142,12 @@ interface IPreferencesState {
   readonly underlineLinks: boolean
 
   readonly showDiffCheckMarks: boolean
+  readonly hideWhitespaceInDiff: boolean
+  readonly showSideBySideDiff: boolean
+  readonly diffFontFamily: string
+  readonly diffFontSize: number
+  readonly previewFontFamily: string
+  readonly previewFontSize: number
 }
 
 /**
@@ -193,6 +206,12 @@ export class Preferences extends React.Component<
       globalGitConfigPath: null,
       underlineLinks: this.props.underlineLinks,
       showDiffCheckMarks: this.props.showDiffCheckMarks,
+      hideWhitespaceInDiff: this.props.hideWhitespaceInDiff,
+      showSideBySideDiff: this.props.showSideBySideDiff,
+      diffFontFamily: this.props.diffFontFamily,
+      diffFontSize: this.props.diffFontSize,
+      previewFontFamily: this.props.previewFontFamily,
+      previewFontSize: this.props.previewFontSize,
     }
   }
 
@@ -305,6 +324,10 @@ export class Preferences extends React.Component<
               <Octicon className="icon" symbol={octicons.paintbrush} />
               Appearance
             </span>
+            <span id={this.getTabId(PreferencesTab.Diff)}>
+              <Octicon className="icon" symbol={octicons.fileDiff} />
+              Diff &amp; Preview
+            </span>
             <span id={this.getTabId(PreferencesTab.Notifications)}>
               <Octicon className="icon" symbol={octicons.bell} />
               Notifications
@@ -344,6 +367,9 @@ export class Preferences extends React.Component<
         break
       case PreferencesTab.Appearance:
         suffix = 'appearance'
+        break
+      case PreferencesTab.Diff:
+        suffix = 'diff'
         break
       case PreferencesTab.Notifications:
         suffix = 'notifications'
@@ -466,6 +492,24 @@ export class Preferences extends React.Component<
             onSelectedTabSizeChanged={this.onSelectedTabSizeChanged}
             titleBarStyle={this.props.titleBarStyle}
             onTitleBarStyleChanged={this.onTitleBarStyleChanged}
+            hideWhitespaceInDiff={this.state.hideWhitespaceInDiff}
+            onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
+            showSideBySideDiff={this.state.showSideBySideDiff}
+            onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
+          />
+        )
+        break
+      case PreferencesTab.Diff:
+        View = (
+          <DiffSettings
+            diffFontFamily={this.state.diffFontFamily}
+            onDiffFontFamilyChanged={this.onDiffFontFamilyChanged}
+            diffFontSize={this.state.diffFontSize}
+            onDiffFontSizeChanged={this.onDiffFontSizeChanged}
+            previewFontFamily={this.state.previewFontFamily}
+            onPreviewFontFamilyChanged={this.onPreviewFontFamilyChanged}
+            previewFontSize={this.state.previewFontSize}
+            onPreviewFontSizeChanged={this.onPreviewFontSizeChanged}
           />
         )
         break
@@ -687,6 +731,30 @@ export class Preferences extends React.Component<
     this.setState({ titleBarStyle })
   }
 
+  private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {
+    this.setState({ hideWhitespaceInDiff })
+  }
+
+  private onShowSideBySideDiffChanged = (showSideBySideDiff: boolean) => {
+    this.setState({ showSideBySideDiff })
+  }
+
+  private onDiffFontFamilyChanged = (diffFontFamily: string) => {
+    this.setState({ diffFontFamily })
+  }
+
+  private onDiffFontSizeChanged = (diffFontSize: number) => {
+    this.setState({ diffFontSize })
+  }
+
+  private onPreviewFontFamilyChanged = (previewFontFamily: string) => {
+    this.setState({ previewFontFamily })
+  }
+
+  private onPreviewFontSizeChanged = (previewFontSize: number) => {
+    this.setState({ previewFontSize })
+  }
+
   private renderFooter() {
     const hasDisabledError = this.state.disallowedCharactersMessage != null
 
@@ -828,6 +896,40 @@ export class Preferences extends React.Component<
     dispatcher.setUnderlineLinksSetting(this.state.underlineLinks)
 
     dispatcher.setDiffCheckMarksSetting(this.state.showDiffCheckMarks)
+
+    if (this.state.showSideBySideDiff !== this.props.showSideBySideDiff) {
+      dispatcher.onShowSideBySideDiffChanged(this.state.showSideBySideDiff)
+    }
+
+    if (this.state.diffFontFamily !== this.props.diffFontFamily) {
+      dispatcher.setDiffFontFamily(this.state.diffFontFamily)
+    }
+
+    if (this.state.diffFontSize !== this.props.diffFontSize) {
+      dispatcher.setDiffFontSize(this.state.diffFontSize)
+    }
+
+    if (this.state.previewFontFamily !== this.props.previewFontFamily) {
+      dispatcher.setPreviewFontFamily(this.state.previewFontFamily)
+    }
+
+    if (this.state.previewFontSize !== this.props.previewFontSize) {
+      dispatcher.setPreviewFontSize(this.state.previewFontSize)
+    }
+
+    if (
+      this.state.hideWhitespaceInDiff !== this.props.hideWhitespaceInDiff &&
+      this.props.repository !== null
+    ) {
+      await dispatcher.onHideWhitespaceInChangesDiffChanged(
+        this.state.hideWhitespaceInDiff,
+        this.props.repository
+      )
+      await dispatcher.onHideWhitespaceInHistoryDiffChanged(
+        this.state.hideWhitespaceInDiff,
+        this.props.repository
+      )
+    }
 
     this.props.onDismissed()
   }

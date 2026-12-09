@@ -31,6 +31,7 @@ import { BinaryFile } from './binary-file'
 import { SideBySideDiff } from './side-by-side-diff'
 import { IFileContents } from './syntax-highlighting'
 import { SubmoduleDiff } from './submodule-diff'
+import { isMarkdownFile, MarkdownDiff } from './markdown-diff'
 
 // image used when no diff is displayed
 const NoDiffImage = encodePathAsUrl(__dirname, 'static/ufo-alert.svg')
@@ -103,6 +104,9 @@ interface IDiffProps {
 
   /** Called when the user changes the hide whitespace in diffs setting. */
   readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
+
+  /** Whether to display rendered Markdown instead of the source diff. */
+  readonly showMarkdownPreview?: boolean
 }
 
 interface IDiffState {
@@ -121,6 +125,19 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
 
   public render() {
     const diff = this.props.diff
+
+    if (
+      this.props.showMarkdownPreview &&
+      isMarkdownFile(this.props.file.path) &&
+      (diff.kind === DiffType.Text || diff.kind === DiffType.LargeText)
+    ) {
+      return (
+        <MarkdownDiff
+          file={this.props.file}
+          fileContents={this.props.fileContents}
+        />
+      )
+    }
 
     switch (diff.kind) {
       case DiffType.Text:

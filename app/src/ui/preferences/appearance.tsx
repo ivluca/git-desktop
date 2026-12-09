@@ -8,6 +8,8 @@ import { TitleBarStyle } from '../lib/title-bar-style'
 import { Row } from '../lib/row'
 import { DialogContent } from '../dialog'
 import { RadioGroup } from '../lib/radio-group'
+import { RadioButton } from '../lib/radio-button'
+import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { Select } from '../lib/select'
 import { encodePathAsUrl } from '../../lib/path'
 import { tabSizeDefault } from '../../lib/stores/app-store'
@@ -19,6 +21,10 @@ interface IAppearanceProps {
   readonly onSelectedTabSizeChanged: (tabSize: number) => void
   readonly titleBarStyle: TitleBarStyle
   readonly onTitleBarStyleChanged: (titleBarStyle: TitleBarStyle) => void
+  readonly hideWhitespaceInDiff: boolean
+  readonly onHideWhitespaceInDiffChanged: (hideWhitespaceInDiff: boolean) => void
+  readonly showSideBySideDiff: boolean
+  readonly onShowSideBySideDiffChanged: (showSideBySideDiff: boolean) => void
 }
 
 interface IAppearanceState {
@@ -96,6 +102,20 @@ export class Appearance extends React.Component<
     const titleBarStyle = event.currentTarget.value as TitleBarStyle
     this.setState({ titleBarStyle })
     this.props.onTitleBarStyleChanged(titleBarStyle)
+  }
+
+  private onHideWhitespaceChangesChanged = (
+    event: React.FormEvent<HTMLInputElement>
+  ) => {
+    this.props.onHideWhitespaceInDiffChanged(event.currentTarget.checked)
+  }
+
+  private onUnifiedSelected = () => {
+    this.props.onShowSideBySideDiffChanged(false)
+  }
+
+  private onSideBySideSelected = () => {
+    this.props.onShowSideBySideDiffChanged(true)
   }
 
   public renderThemeSwatch = (theme: ApplicationTheme) => {
@@ -206,6 +226,38 @@ export class Appearance extends React.Component<
             </option>
           ))}
         </Select>
+
+        <Row>
+          <Checkbox
+            label="Hide whitespace changes"
+            value={
+              this.props.hideWhitespaceInDiff
+                ? CheckboxValue.On
+                : CheckboxValue.Off
+            }
+            onChange={this.onHideWhitespaceChangesChanged}
+          />
+        </Row>
+        <div className="git-settings-description">
+          Interacting with individual lines or hunks will be disabled while
+          hiding whitespace.
+        </div>
+
+        <fieldset role="radiogroup">
+          <legend>Diff display</legend>
+          <RadioButton
+            value="Unified"
+            checked={!this.props.showSideBySideDiff}
+            label="Unified"
+            onSelected={this.onUnifiedSelected}
+          />
+          <RadioButton
+            value="Split"
+            checked={this.props.showSideBySideDiff}
+            label="Split"
+            onSelected={this.onSideBySideSelected}
+          />
+        </fieldset>
       </div>
     )
   }

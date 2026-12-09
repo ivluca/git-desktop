@@ -81,9 +81,6 @@ interface ISelectedCommitsProps {
    */
   readonly onChangeImageDiffType: (type: ImageDiffType) => void
 
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
-
   /** Whether or not to show the drag overlay */
   readonly showDragOverlay: boolean
 
@@ -95,6 +92,7 @@ interface ISelectedCommitsProps {
 
 interface ISelectedCommitsState {
   readonly isExpanded: boolean
+  readonly showMarkdownPreview: boolean
 }
 
 /** The History component. Contains the commit list, commit summary, and diff. */
@@ -109,6 +107,7 @@ export class SelectedCommits extends React.Component<
 
     this.state = {
       isExpanded: false,
+      showMarkdownPreview: false,
     }
   }
 
@@ -171,6 +170,7 @@ export class SelectedCommits extends React.Component<
           onChangeImageDiffType={this.props.onChangeImageDiffType}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           onOpenSubmodule={this.props.onOpenSubmodule}
+          showMarkdownPreview={this.state.showMarkdownPreview}
         />
       </div>
     )
@@ -189,13 +189,14 @@ export class SelectedCommits extends React.Component<
         diff={this.props.currentDiff}
         path={path}
         status={status}
-        showSideBySideDiff={this.props.showSideBySideDiff}
-        onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
-        hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
-        onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-        onDiffOptionsOpened={this.props.onDiffOptionsOpened}
+        showMarkdownPreview={this.state.showMarkdownPreview}
+        onShowMarkdownPreviewChanged={this.onShowMarkdownPreviewChanged}
       />
     )
+  }
+
+  private onShowMarkdownPreviewChanged = (showMarkdownPreview: boolean) => {
+    this.setState({ showMarkdownPreview })
   }
 
   private renderCommitSummary(commits: ReadonlyArray<Commit>) {

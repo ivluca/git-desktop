@@ -1,15 +1,15 @@
 [package]
-name = "github-desktop-lite"
+name = "github-desktop"
 version = "4.0.13"
-description = "GitHub Desktop Lite - Tauri port"
+description = "GitHub Desktop - Tauri port"
 edition = "2021"
 
 [[bin]]
-name = "github-desktop-lite"
+name = "github-desktop"
 path = "src/main.rs"
 
 [lib]
-name = "github_desktop_lite_lib"
+name = "github_desktop_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

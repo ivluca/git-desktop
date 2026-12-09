@@ -51,12 +51,20 @@ interface IChangesProps {
 
   /** Whether or not to show the diff check marks indicating inclusion in a commit */
   readonly showDiffCheckMarks: boolean
-
-  /** Called when the user opens the diff options popover */
-  readonly onDiffOptionsOpened: () => void
 }
 
-export class Changes extends React.Component<IChangesProps, {}> {
+interface IChangesState {
+  readonly showMarkdownPreview: boolean
+}
+
+export class Changes extends React.Component<IChangesProps, IChangesState> {
+  public constructor(props: IChangesProps) {
+    super(props)
+
+    this.state = {
+      showMarkdownPreview: false,
+    }
+  }
   /**
    * Whether or not it's currently possible to change the line selection
    * of a diff. Changing selection is not possible while a commit is in
@@ -106,11 +114,8 @@ export class Changes extends React.Component<IChangesProps, {}> {
           path={this.props.file.path}
           status={this.props.file.status}
           diff={this.props.diff}
-          showSideBySideDiff={this.props.showSideBySideDiff}
-          onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
-          hideWhitespaceInDiff={this.props.hideWhitespaceInDiff}
-          onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-          onDiffOptionsOpened={this.props.onDiffOptionsOpened}
+          showMarkdownPreview={this.state.showMarkdownPreview}
+          onShowMarkdownPreviewChanged={this.onShowMarkdownPreviewChanged}
         />
 
         <SeamlessDiffSwitcher
@@ -131,13 +136,14 @@ export class Changes extends React.Component<IChangesProps, {}> {
           onOpenSubmodule={this.props.onOpenSubmodule}
           onChangeImageDiffType={this.props.onChangeImageDiffType}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
+          showMarkdownPreview={this.state.showMarkdownPreview}
         />
       </div>
     )
   }
 
-  private onShowSideBySideDiffChanged = (showSideBySideDiff: boolean) => {
-    this.props.dispatcher.onShowSideBySideDiffChanged(showSideBySideDiff)
+  private onShowMarkdownPreviewChanged = (showMarkdownPreview: boolean) => {
+    this.setState({ showMarkdownPreview })
   }
 
   private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {

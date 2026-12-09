@@ -2,7 +2,7 @@
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
-pub const APP_DIR: &str = "github-desktop-lite";
+pub const APP_DIR: &str = "github-desktop";
 
 
 fn gsettings_font(key: &str) -> Option<String> {

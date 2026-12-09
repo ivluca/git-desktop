@@ -19,6 +19,9 @@ class CopyStaticPlugin {
       const st = path.join(__dirname, 'static')
       fs.cpSync(path.join(st, 'linux'), dest, { recursive: true })
       fs.cpSync(path.join(st, 'common'), dest, { recursive: true, force: false })
+      fs.rmSync(path.join(dest, 'logos'), { recursive: true, force: true })
+      fs.rmSync(path.join(dest, 'windows-logo-64x64@2x.png'), { force: true })
+      fs.rmSync(path.join(dest, 'pretext-draft.md'), { force: true })
       generateLicenses(dest)
     })
   }

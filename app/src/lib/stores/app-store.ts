@@ -413,6 +413,16 @@ const commitSpellcheckEnabledKey = 'commit-spellcheck-enabled'
 export const tabSizeDefault: number = 8
 const tabSizeKey: string = 'tab-size'
 
+export const diffFontFamilyDefault = ''
+const diffFontFamilyKey = 'diff-font-family'
+export const diffFontSizeDefault = 11
+const diffFontSizeKey = 'diff-font-size'
+
+export const previewFontFamilyDefault = ''
+const previewFontFamilyKey = 'preview-font-family'
+export const previewFontSizeDefault = 14
+const previewFontSizeKey = 'preview-font-size'
+
 const shellKey = 'shell'
 
 const repositoryIndicatorsEnabledKey = 'enable-repository-indicators'
@@ -556,6 +566,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private selectedTheme = ApplicationTheme.System
   private currentTheme: ApplicableTheme = ApplicationTheme.Light
   private selectedTabSize = tabSizeDefault
+  private diffFontFamily = diffFontFamilyDefault
+  private diffFontSize = diffFontSizeDefault
+  private previewFontFamily = previewFontFamilyDefault
+  private previewFontSize = previewFontSizeDefault
   private titleBarStyle: TitleBarStyle = 'native'
 
   private useWindowsOpenSSH: boolean = false
@@ -1059,6 +1073,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
       selectedTheme: this.selectedTheme,
       currentTheme: this.currentTheme,
       selectedTabSize: this.selectedTabSize,
+      diffFontFamily: this.diffFontFamily,
+      diffFontSize: this.diffFontSize,
+      previewFontFamily: this.previewFontFamily,
+      previewFontSize: this.previewFontSize,
       titleBarStyle: this.titleBarStyle,
       apiRepositories: this.apiRepositoriesStore.getState(),
       useWindowsOpenSSH: this.useWindowsOpenSSH,
@@ -2259,6 +2277,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.currentTheme = await getCurrentlyAppliedTheme()
 
     this.selectedTabSize = getNumber(tabSizeKey, tabSizeDefault)
+    this.diffFontFamily =
+      localStorage.getItem(diffFontFamilyKey) ?? diffFontFamilyDefault
+    this.diffFontSize = getNumber(diffFontSizeKey, diffFontSizeDefault)
+    this.previewFontFamily =
+      localStorage.getItem(previewFontFamilyKey) ?? previewFontFamilyDefault
+    this.previewFontSize = getNumber(
+      previewFontSizeKey,
+      previewFontSizeDefault
+    )
 
     themeChangeMonitor.onThemeChanged(theme => {
       this.currentTheme = theme
@@ -6710,6 +6737,34 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
 
     return Promise.resolve()
+  }
+
+  public _setDiffFontFamily(fontFamily: string) {
+    this.diffFontFamily = fontFamily
+    localStorage.setItem(diffFontFamilyKey, fontFamily)
+    this.emitUpdate()
+  }
+
+  public _setDiffFontSize(fontSize: number) {
+    if (!isNaN(fontSize) && fontSize > 0) {
+      this.diffFontSize = fontSize
+      setNumber(diffFontSizeKey, fontSize)
+      this.emitUpdate()
+    }
+  }
+
+  public _setPreviewFontFamily(fontFamily: string) {
+    this.previewFontFamily = fontFamily
+    localStorage.setItem(previewFontFamilyKey, fontFamily)
+    this.emitUpdate()
+  }
+
+  public _setPreviewFontSize(fontSize: number) {
+    if (!isNaN(fontSize) && fontSize > 0) {
+      this.previewFontSize = fontSize
+      setNumber(previewFontSizeKey, fontSize)
+      this.emitUpdate()
+    }
   }
 
   /*

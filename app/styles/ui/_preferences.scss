@@ -1,9 +1,22 @@
 #preferences {
   .preferences-container {
     display: flex;
+
+    .tab-bar {
+      overflow-y: auto;
+      flex-shrink: 0;
+      max-height: calc(100vh - 170px) !important;
+    }
+
     .tab-container {
       border-left: var(--base-border);
       flex: 1;
+      overflow-y: auto;
+      max-height: calc(100vh - 170px) !important;
+
+      .dialog-content {
+        min-height: 0 !important;
+      }
     }
 
     fieldset {

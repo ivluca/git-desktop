@@ -2,21 +2,23 @@ import * as React from 'react'
 import { DialogContent } from '../dialog'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { LinkButton } from '../lib/link-button'
-import { isWindowsOpenSSHAvailable } from '../../lib/ssh/ssh'
 
 interface IAdvancedPreferencesProps {
+  // eslint-disable-next-line react/no-unused-prop-types
   readonly useWindowsOpenSSH: boolean
+  // eslint-disable-next-line react/no-unused-prop-types
   readonly optOutOfUsageTracking: boolean
   readonly useExternalCredentialHelper: boolean
   readonly repositoryIndicatorsEnabled: boolean
+  // eslint-disable-next-line react/no-unused-prop-types
   readonly onUseWindowsOpenSSHChanged: (checked: boolean) => void
+  // eslint-disable-next-line react/no-unused-prop-types
   readonly onOptOutofReportingChanged: (checked: boolean) => void
   readonly onUseExternalCredentialHelperChanged: (checked: boolean) => void
   readonly onRepositoryIndicatorsEnabledChanged: (enabled: boolean) => void
 }
 
 interface IAdvancedPreferencesState {
-  readonly canUseWindowsSSH: boolean
   readonly useExternalCredentialHelper: boolean
 }
 
@@ -28,17 +30,8 @@ export class Advanced extends React.Component<
     super(props)
 
     this.state = {
-      canUseWindowsSSH: false,
       useExternalCredentialHelper: this.props.useExternalCredentialHelper,
     }
-  }
-
-  public componentDidMount() {
-    this.checkSSHAvailability()
-  }
-
-  private async checkSSHAvailability() {
-    this.setState({ canUseWindowsSSH: await isWindowsOpenSSHAvailable() })
   }
 
   private onUseExternalCredentialHelperChanged = (
@@ -54,12 +47,6 @@ export class Advanced extends React.Component<
     event: React.FormEvent<HTMLInputElement>
   ) => {
     this.props.onRepositoryIndicatorsEnabledChanged(event.currentTarget.checked)
-  }
-
-  private onUseWindowsOpenSSHChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    this.props.onUseWindowsOpenSSHChanged(event.currentTarget.checked)
   }
 
   public render() {
@@ -94,7 +81,6 @@ export class Advanced extends React.Component<
           </div>
         </div>
         <h2>Network and credentials</h2>
-        {this.renderSSHSettings()}
         <div className="advanced-section">
           <Checkbox
             label={'Use Git Credential Manager'}
@@ -121,24 +107,6 @@ export class Advanced extends React.Component<
           </div>
         </div>
       </DialogContent>
-    )
-  }
-
-  private renderSSHSettings() {
-    if (!this.state.canUseWindowsSSH) {
-      return null
-    }
-
-    return (
-      <div className="advanced-section">
-        <Checkbox
-          label="Use system OpenSSH (recommended)"
-          value={
-            this.props.useWindowsOpenSSH ? CheckboxValue.On : CheckboxValue.Off
-          }
-          onChange={this.onUseWindowsOpenSSHChanged}
-        />
-      </div>
     )
   }
 }

@@ -90,5 +90,5 @@ pub fn run() {
             ipc::fs_stat,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running GitHub Desktop Lite");
+        .expect("error while running GitHub Desktop");
 }
