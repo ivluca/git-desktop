@@ -4,9 +4,24 @@ mod ipc;
 mod keychain;
 
 use std::sync::Arc;
-use tauri::{Emitter, Manager};
+use tauri::{Emitter, Manager, WindowEvent};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+fn window_state_flags() -> StateFlags {
+    let mut flags = StateFlags::SIZE
+        | StateFlags::MAXIMIZED
+        | StateFlags::VISIBLE
+        | StateFlags::DECORATIONS
+        | StateFlags::FULLSCREEN;
+    // Wayland disallows client-side window positioning; applying POSITION on Wayland is a no-op/noisy.
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() {
+        flags |= StateFlags::POSITION;
+    }
+    flags
+}
 
 pub fn run() {
+    let ws_flags = window_state_flags();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             if let Some(url) = args.iter().find(|a| a.starts_with("x-github-client") || a.starts_with("x-github-desktop-auth") || a.starts_with("x-github-desktop-dev-auth")) {
@@ -17,7 +32,21 @@ pub fn run() {
                 let _ = w.set_focus();
             }
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(ws_flags)
+                .build(),
+        )
+        .on_window_event(move |window, event| match event {
+            WindowEvent::CloseRequested { .. } => {
+                let _ = window.app_handle().save_window_state(ws_flags);
+            }
+            WindowEvent::Focused(focused) => {
+                let ch = if *focused { "ipc:focus" } else { "ipc:blur" };
+                let _ = window.emit(ch, serde_json::json!([]));
+            }
+            _ => {}
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
