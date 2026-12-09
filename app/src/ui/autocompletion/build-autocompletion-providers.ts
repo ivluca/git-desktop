@@ -4,8 +4,6 @@ import {
   Repository,
 } from '../../models/repository'
 import {
-  CoAuthorAutocompletionProvider,
-  EmojiAutocompletionProvider,
   IAutocompletionProvider,
   IssuesAutocompletionProvider,
   UserAutocompletionProvider,
@@ -23,9 +21,8 @@ export function buildAutocompletionProviders(
   gitHubUserStore: GitHubUserStore,
   accounts: ReadonlyArray<Account>
 ): IAutocompletionProvider<any>[] {
-  const autocompletionProviders: IAutocompletionProvider<any>[] = [
-    new EmojiAutocompletionProvider(emoji),
-  ]
+  const autocompletionProviders: IAutocompletionProvider<any>[] = []
+  void emoji
 
   // Issues autocompletion is only available for GitHub repositories.
   const gitHubRepository = isRepositoryWithGitHubRepository(repository)
@@ -45,11 +42,6 @@ export function buildAutocompletionProviders(
 
     autocompletionProviders.push(
       new UserAutocompletionProvider(
-        gitHubUserStore,
-        gitHubRepository,
-        account
-      ),
-      new CoAuthorAutocompletionProvider(
         gitHubUserStore,
         gitHubRepository,
         account

@@ -4,6 +4,23 @@ use std::collections::HashMap;
 
 pub const APP_DIR: &str = "github-desktop-lite";
 
+
+fn gsettings_font(key: &str) -> Option<String> {
+    let out = std::process::Command::new("gsettings")
+        .args(["get", "org.gnome.desktop.interface", key])
+        .output()
+        .ok()?;
+    let raw = String::from_utf8_lossy(&out.stdout).trim().trim_matches('\'').to_string();
+    if raw.is_empty() { return None; }
+    // Strip trailing size/weight tokens like " 11" or " weight=560 11 @wght=560"
+    let name = raw
+        .split(" weight=").next().unwrap_or(&raw)
+        .split(" @").next().unwrap_or(&raw)
+        .trim();
+    let name = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.' || c == ' ').trim();
+    if name.is_empty() { None } else { Some(name.to_string()) }
+}
+
 #[tauri::command]
 pub fn get_init() -> Value {
     let home = dirs::home_dir().unwrap_or_default();
@@ -30,5 +47,7 @@ pub fn get_init() -> Value {
         "paths": paths,
         "env": env,
         "pathSep": "/",
+        "systemFont": gsettings_font("font-name"),
+        "monoFont": gsettings_font("monospace-font-name"),
     })
 }

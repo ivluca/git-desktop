@@ -25,10 +25,9 @@ function drain(s: PassThrough): Promise<void> {
     s.once('end', () => resolve())
     s.once('close', () => resolve())
     s.end()
-    // Nobody consuming => 'end' would never fire; don't hang forever.
-    if (s.readableFlowing !== true && s.listenerCount('data') === 0 && s.listenerCount('readable') === 0) {
-      setTimeout(resolve, 50)
-    }
+    // Guarantee close never hangs even if a consumer stalls or stream already ended.
+    const ms = s.readableFlowing !== true && s.listenerCount('data') === 0 && s.listenerCount('readable') === 0 ? 50 : 300
+    setTimeout(resolve, ms)
   })
 }
 
@@ -68,11 +67,11 @@ export class RustProcess extends EventEmitter {
 
   private async start() {
     const id = this.id
-    const done = new Promise<number>(resolve => {
-      listen<{ code: number }>(`git-exit-${id}`, p => resolve(p.code)).then(u =>
-        this.unlisten.push(u)
-      )
-    })
+    let resolveDone!: (code: number) => void
+    const done = new Promise<number>(r => (resolveDone = r))
+    this.unlisten.push(
+      await listen<{ code: number }>(`git-exit-${id}`, p => resolveDone(p.code))
+    )
     this.unlisten.push(
       await listen<string>(`git-out-${id}`, b64 =>
         this.stdout.write(Buffer.from(b64, 'base64'))

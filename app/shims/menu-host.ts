@@ -120,7 +120,6 @@ export function installMenuHost() {
   })
 
   registerLocalHandler('show-contextual-menu', (items: any[]) => showContextMenu(items))
-  registerLocalHandler('set-native-theme-source', () => {})
   void ipcRenderer
   installAccelerators()
 }

@@ -473,9 +473,8 @@ export class StatsStore implements IStatsStore {
     accounts: ReadonlyArray<Account>,
     repositories: ReadonlyArray<Repository>
   ) {
-    if (this.optOut) {
-      return
-    }
+    // Disabled in GitHub Desktop Lite to avoid telemetry network/DB overhead
+    return
 
     // Never report stats while in dev or test. They could be pretty crazy.
     if (__DEV__ || process.env.TEST_ENV) {
@@ -513,7 +512,8 @@ export class StatsStore implements IStatsStore {
   }
 
   /** Record the given launch stats. */
-  public async recordLaunchStats(stats: ILaunchStats) {
+  public async recordLaunchStats(_stats: ILaunchStats) {
+    return
     await this.db.launches.add(stats)
   }
 

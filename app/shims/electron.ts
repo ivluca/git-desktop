@@ -95,7 +95,7 @@ export const app = new (class extends EventEmitter {
     return getInit().version
   }
   getName() {
-    return 'GitHub Desktop Lite'
+    return 'GitHub Desktop'
   }
 })()
 

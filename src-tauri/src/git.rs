@@ -109,8 +109,10 @@ pub async fn git_spawn(
         let a = tokio::spawn(pump(out, app.clone(), format!("git-out-{id}")));
         let b = tokio::spawn(pump(err, app.clone(), format!("git-err-{id}")));
         let status = child.wait().await;
-        let _ = a.await;
-        let _ = b.await;
+        let _ = tokio::time::timeout(std::time::Duration::from_millis(500), async {
+            let _ = a.await;
+            let _ = b.await;
+        }).await;
         procs.stdin.lock().await.remove(&id);
         procs.pids.lock().await.remove(&id);
         let code = status.ok().and_then(|s| s.code()).unwrap_or(-1);
@@ -144,4 +146,54 @@ pub async fn git_kill(procs: State<'_, Arc<GitProcs>>, id: String) -> Result<(),
         unsafe { libc::kill(*pid as i32, libc::SIGTERM) };
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn git_exec(
+    args: Vec<String>,
+    cwd: String,
+    env: HashMap<String, Option<String>>,
+    stdin_b64: Option<String>,
+    binary: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    if git_subcommand(&args) == Some("lfs") && !lfs_installed() {
+        return Ok(serde_json::json!({ "code": 0, "stdout": "", "stderr": "", "isB64": false }));
+    }
+    let mut cmd = Command::new("git");
+    cmd.args(&args)
+        .current_dir(&cwd)
+        .stdin(if stdin_b64.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .env("TERM", "dumb")
+        .env("LC_ALL", "C.UTF-8")
+        .env("GIT_TERMINAL_PROMPT", "0");
+    for (k, v) in env {
+        match v {
+            Some(v) => cmd.env(k, v),
+            None => cmd.env_remove(k),
+        };
+    }
+    let mut child = cmd.spawn().map_err(|e| format!("spawn git: {e}"))?;
+    if let Some(b64) = stdin_b64 {
+        let data = B64.decode(b64).map_err(|e| e.to_string())?;
+        if let Some(mut s) = child.stdin.take() {
+            let _ = s.write_all(&data).await;
+        }
+    }
+    let out = child.wait_with_output().await.map_err(|e| format!("wait git: {e}"))?;
+    let code = out.status.code().unwrap_or(-1);
+    let want_b64 = binary.unwrap_or(false);
+    if !want_b64 {
+        if let (Ok(so), Ok(se)) = (std::str::from_utf8(&out.stdout), std::str::from_utf8(&out.stderr)) {
+            return Ok(serde_json::json!({ "code": code, "stdout": so, "stderr": se, "isB64": false }));
+        }
+    }
+    Ok(serde_json::json!({
+        "code": code,
+        "stdout": B64.encode(&out.stdout),
+        "stderr": B64.encode(&out.stderr),
+        "isB64": true,
+    }))
 }

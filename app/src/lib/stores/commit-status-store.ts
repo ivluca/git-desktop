@@ -182,6 +182,7 @@ export class CommitStatusStore {
    *          already active.
    */
   public startBackgroundRefresh() {
+    return
     if (this.backgroundRefreshHandle === null) {
       this.backgroundRefreshHandle = window.setInterval(
         () => this.queueRefresh(),
@@ -393,6 +394,7 @@ export class CommitStatusStore {
     ref: string,
     branchName?: string
   ): ICombinedRefCheck | null {
+    return null
     const key = getCacheKeyForRepository(repository, ref)
     if (
       branchName !== undefined &&

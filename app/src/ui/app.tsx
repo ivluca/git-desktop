@@ -70,7 +70,9 @@ import { DiscardChanges } from './discard-changes'
 import { Welcome } from './welcome'
 import { AppMenuBar } from './app-menu'
 import { UpdateAvailable, renderBanner } from './banners'
-import { Preferences } from './preferences'
+const Preferences = React.lazy(() =>
+  import('./preferences').then(m => ({ default: m.Preferences }))
+)
 import { ConfirmRestart } from './preferences/confirm-restart'
 import { RepositorySettings } from './repository-settings'
 import { AppError } from './app-error'
@@ -81,7 +83,9 @@ import { CreateBranch } from './create-branch'
 import { SignIn } from './sign-in'
 import { InstallGit } from './install-git'
 import { EditorError } from './editor'
-import { About } from './about'
+const About = React.lazy(() =>
+  import('./about').then(m => ({ default: m.About }))
+)
 import { Publish } from './publish-repository'
 import { Acknowledgements } from './acknowledgements'
 import { UntrustedCertificate } from './untrusted-certificate'
@@ -94,7 +98,9 @@ import { GenericGitAuthentication } from './generic-git-auth'
 import { ShellError } from './shell'
 import { InitializeLFS, AttributeMismatch } from './lfs'
 import { UpstreamAlreadyExists } from './upstream-already-exists'
-import { ReleaseNotes } from './release-notes'
+const ReleaseNotes = React.lazy(() =>
+  import('./release-notes').then(m => ({ default: m.ReleaseNotes }))
+)
 import { DeletePullRequest } from './delete-branch/delete-pull-request-dialog'
 import { CommitConflictsWarning } from './merge-conflicts'
 import { AppTheme } from './app-theme'
@@ -133,7 +139,7 @@ import { CommitDragElement } from './drag-elements/commit-drag-element'
 import classNames from 'classnames'
 import { MoveToApplicationsFolder } from './move-to-applications-folder'
 import { ChangeRepositoryAlias } from './change-repository-alias/change-repository-alias-dialog'
-import { ThankYou } from './thank-you'
+const ThankYou = React.lazy(() => import('./thank-you').then(m => ({ default: m.ThankYou })))
 import {
   getUserContributions,
   hasUserAlreadyBeenCheckedOrThanked,
@@ -341,7 +347,6 @@ export class App extends React.Component<IAppProps, IAppState> {
   private async performDeferredLaunchActions() {
     // Loading emoji is super important but maybe less important that loading
     // the app. So defer it until we have some breathing space.
-    this.props.appStore.loadEmoji()
 
     this.props.dispatcher.reportStats()
     setInterval(() => this.props.dispatcher.reportStats(), SendStatsInterval)
@@ -2856,7 +2861,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         {this.renderToolbar()}
         {this.renderBanner()}
         {this.renderRepository()}
-        {this.renderPopups()}
+        <React.Suspense fallback={null}>{this.renderPopups()}</React.Suspense>
         {this.renderDragElement()}
       </div>
     )
@@ -3603,6 +3608,7 @@ export class App extends React.Component<IAppProps, IAppState> {
    * be able to be detected.
    */
   private async checkIfThankYouIsInOrder(): Promise<void> {
+    return
     const dotComAccount = this.getDotComAccount()
     if (dotComAccount === null) {
       // The user is not signed in or is a GHE user who should not have any.

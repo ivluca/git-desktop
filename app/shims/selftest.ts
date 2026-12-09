@@ -32,6 +32,8 @@ export async function run(report: (k: string, m: unknown) => void) {
     }
     say(`body after select: ${document.body.innerText.slice(0, 400).replace(/\n+/g, ' | ')}`)
     if (getInit().env.GHD_SELFTEST_PUSH) await pushPullScenario(ghd, repos[0], say)
+    if (getInit().env.GHD_SELFTEST_DIALOG) await dialogDiag(say)
+    if (getInit().env.GHD_SELFTEST_OAUTH) await oauthDiag(say)
     say('DONE')
   } catch (e: any) {
     say(`FAIL: ${e?.name}: ${e?.message}\n${e?.stack}`)
@@ -91,4 +93,38 @@ async function pushPullScenario(ghd: any, repo: any, say: (m: string) => void) {
   await step('pull', () => dispatcher.pull(repo))
   await sleep(2000)
   say(`  final: ahead/behind ${JSON.stringify(state()?.aheadBehind)}, commits: ${state()?.compareState?.commitSHAs?.length}`)
+}
+
+import { emitLocal } from './electron'
+
+async function dialogDiag(say: (m: string) => void) {
+  emitLocal('menu-event', 'show-preferences')
+  await sleep(600)
+  for (const sel of ['dialog', 'dialog > form', 'dialog > form > fieldset', 'dialog .dialog-header', 'dialog .dialog-content', '.preferences-container', '.preferences-container .tab-bar', '.preferences-container .tab-container']) {
+    const el = document.querySelector(sel) as HTMLElement | null
+    if (!el) { say(`DIAG ${sel}: MISSING`); continue }
+    const r = el.getBoundingClientRect()
+    const cs = getComputedStyle(el)
+    say(`DIAG ${sel}: rect=(${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}) bg=${cs.backgroundColor} display=${cs.display} flex=${cs.flexGrow}/${cs.flexShrink}/${cs.flexBasis} h=${cs.height} maxH=${cs.maxHeight} ov=${cs.overflow}`)
+  }
+}
+
+async function oauthDiag(say: (m: string) => void) {
+  try {
+    const api = await import('../src/lib/api')
+    const res = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github.v3+json, application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ client_id: '3a723b10ac5575cc5bb9', client_secret: 'bad', code: 'test' }),
+    })
+    const txt = await res.text()
+    say(`OAUTH raw fetch status=${res.status} body=${txt.slice(0, 160)}`)
+    const tok = await api.requestOAuthToken('https://api.github.com', 'invalid_test_code')
+    say(`OAUTH requestOAuthToken returned: ${tok}`)
+  } catch (e: any) {
+    say(`OAUTH FAIL: ${String(e)} ${JSON.stringify(e)}`)
+  }
 }

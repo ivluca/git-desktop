@@ -2,7 +2,6 @@ import * as React from 'react'
 import { DialogContent } from '../dialog'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { LinkButton } from '../lib/link-button'
-import { SamplesURL } from '../../lib/stats'
 import { isWindowsOpenSSHAvailable } from '../../lib/ssh/ssh'
 
 interface IAdvancedPreferencesProps {
@@ -17,7 +16,6 @@ interface IAdvancedPreferencesProps {
 }
 
 interface IAdvancedPreferencesState {
-  readonly optOutOfUsageTracking: boolean
   readonly canUseWindowsSSH: boolean
   readonly useExternalCredentialHelper: boolean
 }
@@ -30,7 +28,6 @@ export class Advanced extends React.Component<
     super(props)
 
     this.state = {
-      optOutOfUsageTracking: this.props.optOutOfUsageTracking,
       canUseWindowsSSH: false,
       useExternalCredentialHelper: this.props.useExternalCredentialHelper,
     }
@@ -42,15 +39,6 @@ export class Advanced extends React.Component<
 
   private async checkSSHAvailability() {
     this.setState({ canUseWindowsSSH: await isWindowsOpenSSHAvailable() })
-  }
-
-  private onReportingOptOutChanged = (
-    event: React.FormEvent<HTMLInputElement>
-  ) => {
-    const value = !event.currentTarget.checked
-
-    this.setState({ optOutOfUsageTracking: value })
-    this.props.onOptOutofReportingChanged(value)
   }
 
   private onUseExternalCredentialHelperChanged = (
@@ -72,15 +60,6 @@ export class Advanced extends React.Component<
     event: React.FormEvent<HTMLInputElement>
   ) => {
     this.props.onUseWindowsOpenSSHChanged(event.currentTarget.checked)
-  }
-
-  private reportDesktopUsageLabel() {
-    return (
-      <span>
-        Help GitHub Desktop improve by submitting{' '}
-        <LinkButton uri={SamplesURL}>usage stats</LinkButton>
-      </span>
-    )
   }
 
   public render() {
@@ -113,18 +92,6 @@ export class Advanced extends React.Component<
               performance for users with many repositories.
             </p>
           </div>
-        </div>
-        <div className="advanced-section">
-          <h2>Usage</h2>
-          <Checkbox
-            label={this.reportDesktopUsageLabel()}
-            value={
-              this.state.optOutOfUsageTracking
-                ? CheckboxValue.Off
-                : CheckboxValue.On
-            }
-            onChange={this.onReportingOptOutChanged}
-          />
         </div>
         <h2>Network and credentials</h2>
         {this.renderSSHSettings()}

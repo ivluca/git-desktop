@@ -20,11 +20,33 @@ if (!w.requestIdleCallback) {
 // WebKit enforces CORS for tauri://localhost, which Electron did not. Route
 // cross-origin http(s) requests through the Rust HTTP client instead.
 const nativeFetch = window.fetch.bind(window)
-window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-  const http = (window as any).__TAURI__?.http
-  if (http && /^https?:\/\//i.test(url) && !url.startsWith(location.origin)) {
-    return http.fetch(input, init)
+  if (/^https?:\/\//i.test(url) && !url.startsWith(location.origin)) {
+    const hdrs: Record<string, string> = {}
+    if (init?.headers) {
+      new Headers(init.headers).forEach((v, k) => (hdrs[k] = v))
+    }
+    const body =
+      init?.body == null
+        ? null
+        : typeof init.body === 'string'
+        ? init.body
+        : new TextDecoder().decode(init.body as ArrayBuffer)
+    const r = await invoke<{ status: number; headers: Record<string, string>; bodyB64: string }>(
+      'http_fetch',
+      { url, method: init?.method ?? 'GET', headers: hdrs, body }
+    )
+    const bin = Uint8Array.from(atob(r.bodyB64), c => c.charCodeAt(0))
+    // reqwest already decompresses the body; strip headers that would confuse Response/WebKit.
+    const safeHeaders = new Headers()
+    for (const [k, v] of Object.entries(r.headers)) {
+      const kl = k.toLowerCase()
+      if (kl !== 'content-encoding' && kl !== 'content-length' && kl !== 'transfer-encoding') {
+        try { safeHeaders.set(k, v) } catch {}
+      }
+    }
+    return new Response(bin, { status: r.status, headers: safeHeaders })
   }
   return nativeFetch(input, init)
 }
@@ -41,10 +63,12 @@ window.addEventListener('error', e =>
 window.addEventListener('unhandledrejection', e =>
   report('rejection', fmt(e.reason))
 )
-const origError = console.error
-console.error = (...a: unknown[]) => {
-  report('console.error', a.map(x => (x instanceof Error ? fmt(x) : String(x))).join(' '))
-  origError.apply(console, a)
+for (const lvl of ['error', 'warn'] as const) {
+  const orig = console[lvl]
+  console[lvl] = (...a: unknown[]) => {
+    report(`console.${lvl}`, a.map(x => (x instanceof Error ? fmt(x) : String(x))).join(' '))
+    orig.apply(console, a)
+  }
 }
 
 // Sync Electron-style APIs (app.getPath, ...) rely on init info, so load it
@@ -56,9 +80,7 @@ loadInit()
     if ((i as any).systemFont) {
       r.setProperty('--font-family-sans-serif', `'${(i as any).systemFont}', system-ui, sans-serif`)
     }
-    if ((i as any).monoFont) {
-      r.setProperty('--font-family-monospace', `'${(i as any).monoFont}', monospace`)
-    }
+    r.setProperty('--font-family-monospace', `'JetBrains Mono', '${(i as any).monoFont ?? 'monospace'}', monospace`)
   })
   .then(() => import('./menu-host').then(m => m.installMenuHost()))
   .then(() => import('../src/ui/index'))

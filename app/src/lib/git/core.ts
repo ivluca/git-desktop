@@ -203,16 +203,20 @@ export async function git(
   let combinedOutput = ''
 
   // Keep at most 256kb of combined stderr and stdout output. This is used
-  // to provide more context in error messages.
-  opts.processCallback = process => {
-    const ts = createTailStream(256 * 1024, { encoding: 'utf8' }).on(
-      'data',
-      data => (combinedOutput = data)
-    )
-    process.stdout?.pipe(ts, { end: false })
-    process.stderr?.pipe(ts, { end: false })
-    process.on('close', () => ts.end())
-    options?.processCallback?.(process)
+  // to provide more context in error messages. Only attach a stream callback
+  // when the caller itself needs streaming (e.g. progress), so fast commands
+  // can run via direct RPC without stream/event overhead.
+  if (options?.processCallback) {
+    opts.processCallback = process => {
+      const ts = createTailStream(256 * 1024, { encoding: 'utf8' }).on(
+        'data',
+        data => (combinedOutput = data)
+      )
+      process.stdout?.pipe(ts, { end: false })
+      process.stderr?.pipe(ts, { end: false })
+      process.on('close', () => ts.end())
+      options.processCallback?.(process)
+    }
   }
 
   return withTrampolineEnv(
@@ -241,6 +245,13 @@ export async function git(
       })
 
       const exitCode = result.exitCode
+
+      if (!options?.processCallback) {
+        const raw =
+          coerceToString(result.stdout) + coerceToString(result.stderr)
+        combinedOutput =
+          raw.length > 256 * 1024 ? raw.slice(raw.length - 256 * 1024) : raw
+      }
 
       let gitError: DugiteError | null = null
       const acceptableExitCode = opts.successExitCodes

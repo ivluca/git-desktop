@@ -1,4 +1,6 @@
 //! Maps the Electron IPC channels used by the renderer onto Tauri/Rust.
+
+static THEME_SOURCE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager};
@@ -21,7 +23,13 @@ pub async fn ipc_invoke(app: AppHandle, channel: String, args: Vec<Value>) -> Re
         "renderer-ready" | "dialog-did-open" | "update-menu-state" | "get-app-menu"
         | "update-preferred-app-menu-item-labels" | "select-all-window-contents"
         | "uncaught-exception" | "send-error-report" | "will-quit" | "will-quit-even-if-updating"
-        | "set-native-theme-source" | "execute-menu-item-by-id" => Value::Null,
+        | "execute-menu-item-by-id" => Value::Null,
+        "set-native-theme-source" => {
+            let src = str_arg(&args, 0);
+            *THEME_SOURCE.lock().unwrap() = if src.is_empty() { "system".into() } else { src };
+            let _ = app.emit("ipc:native-theme-updated", json!([]));
+            Value::Null
+        }
         "set-window-zoom-factor" => { if let Some(w) = win { let _ = w.set_zoom(args.get(0).and_then(|v| v.as_f64()).unwrap_or(1.0)); } Value::Null }
         "toggle-fullscreen" => { if let Some(w) = win { let f = w.is_fullscreen().unwrap_or(false); let _ = w.set_fullscreen(!f); } Value::Null }
 
@@ -51,14 +59,23 @@ pub async fn ipc_invoke(app: AppHandle, channel: String, args: Vec<Value>) -> Re
         "resolve-proxy" => json!("DIRECT"),
         "check-for-updates" => Value::Null,
         "should-use-dark-colors" => {
-            let out = std::process::Command::new("gsettings")
-                .args(["get", "org.gnome.desktop.interface", "color-scheme"]).output().ok();
-            json!(out.map(|o| String::from_utf8_lossy(&o.stdout).contains("dark")).unwrap_or(false))
+            let src = THEME_SOURCE.lock().unwrap().clone();
+            let dark = match src.as_str() {
+                "dark" => true,
+                "light" => false,
+                _ => std::process::Command::new("gsettings")
+                    .args(["get", "org.gnome.desktop.interface", "color-scheme"])
+                    .output()
+                    .ok()
+                    .map(|o| String::from_utf8_lossy(&o.stdout).contains("dark"))
+                    .unwrap_or(false),
+            };
+            json!(dark)
         }
 
         // ---- persisted small values -------------------------------------
         "get-guid" | "save-guid" | "get-title-bar-style" | "save-title-bar-style" => {
-            let (file, default) = if channel.ends_with("guid") { (".guid", String::new()) } else { (".title-bar-style", "native".to_string()) };
+            let (file, default) = if channel.ends_with("guid") { (".guid", String::new()) } else { (".title-bar-style", "custom".to_string()) };
             let p = user_data().join(file);
             if channel.starts_with("save") {
                 let _ = std::fs::write(&p, str_arg(&args, 0));
@@ -95,7 +112,14 @@ pub async fn ipc_invoke(app: AppHandle, channel: String, args: Vec<Value>) -> Re
         // ---- notifications (stubbed until the notification plugin lands) --
         "get-notifications-permission" => json!("granted"),
         "request-notifications-permission" => json!(true),
-        "show-notification" => Value::Null,
+                "show-notification" => {
+            let title = str_arg(&args, 0);
+            let body = str_arg(&args, 1);
+            let _ = std::process::Command::new("notify-send")
+                .args(["-a", "GitHub Desktop", &title, &body])
+                .spawn();
+            Value::Null
+        }
 
         // ---- misc ---------------------------------------------------------
         "update-accounts" => Value::Null,
@@ -162,4 +186,42 @@ pub async fn fs_mkdtemp(prefix: String) -> Result<String, String> {
         if tokio::fs::create_dir(&p).await.is_ok() { return Ok(p); }
     }
     Err("mkdtemp: could not create a unique directory".into())
+}
+
+#[tauri::command]
+pub async fn http_fetch(
+    url: String,
+    method: Option<String>,
+    headers: Option<std::collections::HashMap<String, String>>,
+    body: Option<String>,
+) -> Result<Value, String> {
+    use std::sync::OnceLock;
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    let client = CLIENT.get_or_init(reqwest::Client::new);
+
+    let m = reqwest::Method::from_bytes(method.as_deref().unwrap_or("GET").as_bytes())
+        .map_err(|e| e.to_string())?;
+    let mut req = client.request(m, &url);
+    if let Some(hdrs) = headers {
+        for (k, v) in hdrs {
+            req = req.header(k, v);
+        }
+    }
+    if let Some(b) = body {
+        req = req.body(b);
+    }
+    let resp = req.send().await.map_err(|e| format!("http_fetch: {e:?}"))?;
+    let status = resp.status().as_u16();
+    let mut resp_hdrs = serde_json::Map::new();
+    for (k, v) in resp.headers() {
+        if let Ok(vs) = v.to_str() {
+            resp_hdrs.insert(k.as_str().to_string(), json!(vs));
+        }
+    }
+    let bytes = resp.bytes().await.map_err(|e| format!("http_fetch body: {e}"))?;
+    Ok(json!({
+        "status": status,
+        "headers": resp_hdrs,
+        "bodyB64": B64.encode(&bytes),
+    }))
 }

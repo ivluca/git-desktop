@@ -8,7 +8,6 @@ import { getReplacements } from './app-info'
 import * as common from './webpack.common'
 
 const frontendDir = path.resolve(__dirname, '..', 'src-tauri', 'frontend')
-const root = path.resolve(__dirname, '..')
 
 /** Copies the static resources the Electron build script (script/build.ts)
  *  used to put next to the bundle: static/, emoji/, emoji.json, licenses. */
@@ -20,10 +19,6 @@ class CopyStaticPlugin {
       const st = path.join(__dirname, 'static')
       fs.cpSync(path.join(st, 'linux'), dest, { recursive: true })
       fs.cpSync(path.join(st, 'common'), dest, { recursive: true, force: false })
-      const emoji = path.join(root, 'gemoji', 'images', 'emoji')
-      fs.cpSync(emoji, path.join(frontendDir, 'emoji'), { recursive: true })
-      fs.rmSync(path.join(frontendDir, 'emoji', 'unicode'), { recursive: true, force: true })
-      fs.cpSync(path.join(root, 'gemoji', 'db', 'emoji.json'), path.join(frontendDir, 'emoji.json'))
       generateLicenses(dest)
     })
   }
@@ -64,7 +59,7 @@ const config: webpack.Configuration = {
     path: frontendDir,
   },
   externals: ['7zip'],
-  optimization: { emitOnErrors: false, splitChunks: false, minimize: process.env.TAURI_DEBUG_BUNDLE !== '1' },
+  optimization: { emitOnErrors: false, splitChunks: { chunks: 'async' }, minimize: process.env.TAURI_DEBUG_BUNDLE !== '1' },
   module: {
     rules: [
       {
@@ -89,11 +84,12 @@ const config: webpack.Configuration = {
       [path.resolve(__dirname, 'src/main-process/ipc-webcontents')]: shim('ipc-webcontents.ts'),
       path$: shim('path.ts'),
       'registry-js$': shim('registry.ts'),
+      'react-confetti$': shim('empty-component.ts'),
       url$: shim('url.ts'),
       'fs/promises$': shim('fs-promises.ts'),
       'keytar-forked$': shim('keytar.ts'),
       'fs-admin-forked$': shim('stub.ts'),
-      'desktop-notifications$': shim('stub.ts'),
+      'desktop-notifications$': shim('desktop-notifications.ts'),
       'source-map-support$': shim('stub.ts'),
       'fs-extra$': shim('fs.ts'),
     },

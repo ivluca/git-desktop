@@ -29,6 +29,18 @@ export const promises = {
     }
   },
   mkdir: (path: string, _o?: any) => invoke('fs_mkdir', { path }),
+  /** Only what callers need: create/truncate a file, then close it. */
+  async open(path: string, flags = 'r') {
+    if (flags.startsWith('w') || flags.startsWith('a')) {
+      if (flags.includes('x') && (await invoke<boolean>('fs_exists', { path }))) {
+        throw Object.assign(new Error(`EEXIST: ${path}`), { code: 'EEXIST' })
+      }
+      if (!flags.startsWith('a') || !(await invoke<boolean>('fs_exists', { path }))) {
+        await invoke('fs_write', { path, dataB64: '' })
+      }
+    }
+    return { close: async () => {} }
+  },
   mkdtemp: (prefix: string) => invoke<string>('fs_mkdtemp', { prefix }),
   rmdir: (path: string) => invoke('fs_remove', { path }),
   unlink: (path: string) => invoke('fs_remove', { path }),
@@ -47,6 +59,10 @@ export const unlink = (p: string, cb?: any) => wrap(promises.unlink(p), cb)
 export const rmdir = (p: string, cb?: any) => wrap(promises.rmdir(p), cb)
 export const exists = (p: string, cb: (e: boolean) => void) =>
   void invoke<boolean>('fs_exists', { path: p }).then(cb)
+export const pathExists = (p: string) => invoke<boolean>('fs_exists', { path: p })
+export const ensureDir = (p: string) => invoke('fs_mkdir', { path: p })
+export const mkdirp = ensureDir
+export const remove = (p: string) => invoke('fs_remove', { path: p })
 
 export function createReadStream(path: string) {
   const r = new Readable({ read() {} })
@@ -70,4 +86,4 @@ export const unlinkSync = nosync('unlinkSync')
 export const watch = nosync('watch')
 export const watchFile = nosync('watchFile')
 export const unwatchFile = nosync('unwatchFile')
-export default { promises, readFile, writeFile, exists, createReadStream, existsSync, readFileSync }
+export default { promises, readFile, writeFile, exists, pathExists, ensureDir, mkdirp, remove, createReadStream, existsSync, readFileSync }
