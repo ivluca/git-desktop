@@ -22,15 +22,11 @@ class CopyStaticPlugin {
       fs.rmSync(path.join(dest, 'logos'), { recursive: true, force: true })
       fs.rmSync(path.join(dest, 'windows-logo-64x64@2x.png'), { force: true })
       fs.rmSync(path.join(dest, 'pretext-draft.md'), { force: true })
-      // Disabled: only adding existing repositories (saves ~1.37 MB)
-      fs.rmSync(path.join(dest, 'gitignore'), { recursive: true, force: true })
-      fs.rmSync(path.join(dest, 'choosealicense.com'), { recursive: true, force: true })
-      // generateLicenses(dest)
+      generateLicenses(dest)
     })
   }
 }
 
-/*
 function generateLicenses(dest: string) {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const frontMatter = require('front-matter')
@@ -51,7 +47,6 @@ function generateLicenses(dest: string) {
   fs.writeFileSync(path.join(dest, 'available-licenses.json'), JSON.stringify(licenses))
   fs.rmSync(path.join(dest, 'choosealicense.com'), { recursive: true, force: true })
 }
-*/
 
 
 const shim = (n: string) => path.resolve(__dirname, 'shims', n)

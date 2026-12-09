@@ -432,8 +432,7 @@ export class NoRepositoriesView extends React.Component<
         <div className="button-group">
           {this.renderTutorialRepositoryButton()}
           {this.renderCloneButton()}
-          {/* Disabled: only adding existing repositories */}
-          {/* {this.renderCreateRepositoryButton()} */}
+          {this.renderCreateRepositoryButton()}
           {this.renderAddExistingRepositoryButton()}
         </div>
 

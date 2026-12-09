@@ -316,11 +316,10 @@ export class RepositoriesList extends React.Component<
         label: __DARWIN__ ? 'Clone Repository…' : 'Clone repository…',
         action: this.onCloneRepository,
       },
-      // Disabled: only adding existing repositories
-      // {
-      //   label: __DARWIN__ ? 'Create New Repository…' : 'Create new repository…',
-      //   action: this.onCreateNewRepository,
-      // },
+      {
+        label: __DARWIN__ ? 'Create New Repository…' : 'Create new repository…',
+        action: this.onCreateNewRepository,
+      },
       {
         label: __DARWIN__
           ? 'Add Existing Repository…'
@@ -346,9 +345,9 @@ export class RepositoriesList extends React.Component<
     this.props.dispatcher.showPopup({ type: PopupType.AddRepository })
   }
 
-  // private onCreateNewRepository = () => {
-  //   this.props.dispatcher.showPopup({ type: PopupType.CreateRepository })
-  // }
+  private onCreateNewRepository = () => {
+    this.props.dispatcher.showPopup({ type: PopupType.CreateRepository })
+  }
 
   private onChangeRepositoryAlias = (repository: Repository) => {
     this.props.dispatcher.showPopup({

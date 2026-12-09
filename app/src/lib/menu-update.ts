@@ -130,8 +130,7 @@ const allMenuIds: ReadonlyArray<MenuIDs> = [
   'show-repository-settings',
   'open-external-editor',
   'remove-repository',
-  // Disabled: only adding existing repositories
-  // 'new-repository',
+  'new-repository',
   'add-local-repository',
   'clone-repository',
   'about',
@@ -391,7 +390,7 @@ function getAllMenusEnabledBuilder(): MenuStateBuilder {
 
 function getInWelcomeFlowBuilder(inWelcomeFlow: boolean): MenuStateBuilder {
   const welcomeScopedIds: ReadonlyArray<MenuIDs> = [
-    // 'new-repository',
+    'new-repository',
     'add-local-repository',
     'clone-repository',
     'preferences',
