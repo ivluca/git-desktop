@@ -3,4 +3,7 @@ export const ReleaseNotesUri =
     ? 'https://desktop.github.com/release-notes/?env=beta'
     : 'https://desktop.github.com/release-notes/'
 
-export const LinuxReleasesUri = 'https://github.com/shiftkey/desktop/releases/'
+export const LinuxReleasesUri = 'https://github.com/ivluca/git-desktop/releases'
+
+export const LatestReleaseApiUri =
+  'https://api.github.com/repos/ivluca/git-desktop/releases/latest'

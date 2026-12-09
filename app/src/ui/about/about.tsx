@@ -14,13 +14,18 @@ import { Disposable } from 'event-kit'
 import { Loading } from '../lib/loading'
 import { RelativeTime } from '../relative-time'
 import { assertNever } from '../../lib/fatal-error'
-import { ReleaseNotesUri, LinuxReleasesUri } from '../lib/releases'
+import { compare } from 'compare-versions'
+import {
+  ReleaseNotesUri,
+  LinuxReleasesUri,
+  LatestReleaseApiUri,
+} from '../lib/releases'
 import { encodePathAsUrl } from '../../lib/path'
 import { isOSNoLongerSupportedByElectron } from '../../lib/get-os'
 
-const logoPath = __DARWIN__
-  ? 'static/logo-64x64@2x.png'
-  : 'static/windows-logo-64x64@2x.png'
+const logoPath = __WIN32__
+  ? 'static/windows-logo-64x64@2x.png'
+  : 'static/logo-64x64@2x.png'
 const DesktopLogo = encodePathAsUrl(__dirname, logoPath)
 
 interface IAboutProps {
@@ -54,8 +59,20 @@ interface IAboutProps {
   readonly onShowTermsAndConditions: () => void
 }
 
+type LinuxUpdateCheckState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'checking' }
+  | { readonly kind: 'up-to-date'; readonly latestVersion: string }
+  | {
+      readonly kind: 'update-available'
+      readonly latestVersion: string
+      readonly releaseUrl: string
+    }
+  | { readonly kind: 'error' }
+
 interface IAboutState {
   readonly updateState: IUpdateState
+  readonly linuxUpdate: LinuxUpdateCheckState
 }
 
 /**
@@ -70,6 +87,48 @@ export class About extends React.Component<IAboutProps, IAboutState> {
 
     this.state = {
       updateState: updateStore.state,
+      linuxUpdate: { kind: 'idle' },
+    }
+  }
+
+  private onCheckLinuxUpdates = async () => {
+    this.setState({ linuxUpdate: { kind: 'checking' } })
+    try {
+      const response = await fetch(LatestReleaseApiUri, {
+        headers: { Accept: 'application/vnd.github+json' },
+      })
+      if (!response.ok) {
+        this.setState({ linuxUpdate: { kind: 'error' } })
+        return
+      }
+      const data = (await response.json()) as {
+        readonly tag_name?: string
+        readonly html_url?: string
+      }
+      const rawTag = (data.tag_name ?? '').trim()
+      const latestVersion = rawTag.replace(/^v/i, '')
+      const currentVersion = this.props.applicationVersion.replace(/^v/i, '')
+      if (
+        latestVersion.length > 0 &&
+        compare(latestVersion, currentVersion, '>')
+      ) {
+        this.setState({
+          linuxUpdate: {
+            kind: 'update-available',
+            latestVersion,
+            releaseUrl: data.html_url || LinuxReleasesUri,
+          },
+        })
+      } else {
+        this.setState({
+          linuxUpdate: {
+            kind: 'up-to-date',
+            latestVersion: latestVersion || currentVersion,
+          },
+        })
+      }
+    } catch {
+      this.setState({ linuxUpdate: { kind: 'error' } })
     }
   }
 
@@ -101,13 +160,47 @@ export class About extends React.Component<IAboutProps, IAboutState> {
     }
 
     if (__LINUX__) {
-      const linuxReleaseLink = (
-        <LinkButton uri={LinuxReleasesUri}>View Releases</LinkButton>
-      )
+      const { linuxUpdate } = this.state
       return (
-        <Row>
-          <p className="no-padding">{linuxReleaseLink}</p>
-        </Row>
+        <>
+          <Row>
+            <Button
+              disabled={linuxUpdate.kind === 'checking'}
+              onClick={this.onCheckLinuxUpdates}
+            >
+              Check for Updates
+            </Button>
+            <LinkButton uri={LinuxReleasesUri}>View Releases</LinkButton>
+          </Row>
+          {linuxUpdate.kind === 'checking' && (
+            <Row className="update-status">
+              <Loading />
+              <span>Checking for updates...</span>
+            </Row>
+          )}
+          {linuxUpdate.kind === 'up-to-date' && (
+            <Row className="update-status">
+              <span>
+                You have the latest version (v{linuxUpdate.latestVersion}).
+              </span>
+            </Row>
+          )}
+          {linuxUpdate.kind === 'update-available' && (
+            <Row className="update-status">
+              <span>
+                New version available: v{linuxUpdate.latestVersion}.{' '}
+                <LinkButton uri={linuxUpdate.releaseUrl}>
+                  Download .deb
+                </LinkButton>
+              </span>
+            </Row>
+          )}
+          {linuxUpdate.kind === 'error' && (
+            <Row className="update-status">
+              <span>Could not check for updates.</span>
+            </Row>
+          )}
+        </>
       )
     }
 
