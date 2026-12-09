@@ -72,12 +72,15 @@ export const clipboard = {
 
 export const shell = {
   openPath: async (p: string) => {
-    await invoke<void>('show_item_in_folder', { path: p })
+    await ipcRenderer.invoke('unsafe-open-directory', p)
     return ''
   },
-  openExternal: (url: string) => invoke<void>('open_external', { url }),
-  showItemInFolder: (p: string) => invoke<void>('show_item_in_folder', { path: p }),
-  trashItem: (p: string) => invoke<void>('move_to_trash', { path: p }),
+  openExternal: async (url: string) => {
+    const ok = await ipcRenderer.invoke('open-external', url)
+    if (!ok) throw new Error(`Failed to open external URL: ${url}`)
+  },
+  showItemInFolder: (p: string) => ipcRenderer.invoke('show-item-in-folder', p),
+  trashItem: (p: string) => ipcRenderer.invoke('move-to-trash', p),
 }
 
 export const webUtils = {
