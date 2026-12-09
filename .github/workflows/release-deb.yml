@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install system dependencies
         run: |
@@ -50,6 +52,8 @@ jobs:
         run: |
           node vendor/yarn-1.21.1.js install --frozen-lockfile --ignore-scripts --ignore-engines
           node vendor/yarn-1.21.1.js --cwd app install --frozen-lockfile --ignore-scripts --ignore-engines
+          npm install --prefix /tmp/wpcli webpack-cli
+          ln -s /tmp/wpcli/node_modules/webpack-cli ./node_modules/webpack-cli
 
       - name: Run unit tests
         run: ./node_modules/.bin/jest --config ./app/jest.unit.config.js app/test/unit/markdown-diff-test.tsx
@@ -57,9 +61,48 @@ jobs:
       - name: Build .deb package
         run: node vendor/yarn-1.21.1.js tauri:build
 
+      - name: Generate release notes
+        run: |
+          node -e '
+            const { execSync } = require("child_process");
+            const fs = require("fs");
+            const currentTag = process.env.CURRENT_TAG;
+            let prevTag = "";
+            try {
+              const escapedTag = currentTag.replace(/"/g, "");
+              prevTag = execSync(`git describe --tags --abbrev=0 --exclude "${escapedTag}" HEAD^`, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+            } catch {}
+            const range = prevTag ? `${prevTag}..HEAD` : "HEAD";
+            const raw = execSync(`git log ${range} --pretty=format:"%h%x09%s"`, { encoding: "utf8" }).trim();
+            const groups = { Added: [], Fixed: [], Improved: [], Maintenance: [] };
+            for (const line of raw.split("\n").filter(Boolean)) {
+              const [sha, subject] = line.split("\t");
+              const m = subject.match(/^([a-z]+)(?:\(([^)]+)\))?:\s*(.+)$/);
+              const type = m ? m[1] : "chore";
+              const scope = m && m[2] ? `**${m[2]}**: ` : "";
+              const desc = m ? m[3] : subject;
+              const entry = `- ${scope}${desc} (\`${sha}\`)`;
+              if (type === "feat") groups.Added.push(entry);
+              else if (type === "fix") groups.Fixed.push(entry);
+              else if (["perf", "refactor", "style"].includes(type)) groups.Improved.push(entry);
+              else groups.Maintenance.push(entry);
+            }
+            const sections = [];
+            for (const [title, items] of Object.entries(groups)) {
+              if (items.length > 0) sections.push(`### ${title}\n\n${items.join("\n")}`);
+            }
+            if (prevTag && currentTag) {
+              const repo = process.env.GITHUB_REPOSITORY;
+              sections.push(`**Full Changelog**: https://github.com/${repo}/compare/${prevTag}...${currentTag}`);
+            }
+            fs.writeFileSync("release-notes.md", sections.join("\n\n") + "\n");
+          '
+        env:
+          CURRENT_TAG: ${{ inputs.tag_name || github.ref_name }}
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag_name || github.ref_name }}
           files: src-tauri/target/release/bundle/deb/*.deb
-          generate_release_notes: true
+          body_path: release-notes.md
