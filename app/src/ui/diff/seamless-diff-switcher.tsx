@@ -20,6 +20,7 @@ import { Loading } from '../lib/loading'
 import { getFileContents, IFileContents } from './syntax-highlighting'
 import { getTextDiffWithBottomDummyHunk } from './text-diff-expansion'
 import { textDiffEquals } from './diff-helpers'
+import { MarkdownViewMode } from './markdown-diff'
 import noop from 'lodash/noop'
 
 /**
@@ -113,10 +114,10 @@ interface ISeamlessDiffSwitcherProps {
   // eslint-disable-next-line react/no-unused-prop-types
   readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
 
-  /** Whether to display rendered Markdown instead of the source diff. */
+  /** How Markdown files should be displayed (diff, split, or preview). */
   // Used in getDerivedStateFromProps, no-unused-prop-types doesn't know that
   // eslint-disable-next-line react/no-unused-prop-types
-  readonly showMarkdownPreview?: boolean
+  readonly markdownViewMode?: MarkdownViewMode
 }
 
 interface ISeamlessDiffSwitcherState {
@@ -345,7 +346,7 @@ export class SeamlessDiffSwitcher extends React.Component<
       onOpenSubmodule,
       onChangeImageDiffType,
       onHideWhitespaceInDiffChanged,
-      showMarkdownPreview,
+      markdownViewMode,
     } = this.state.propSnapshot
 
     const className = classNames('seamless-diff-switcher', {
@@ -384,7 +385,7 @@ export class SeamlessDiffSwitcher extends React.Component<
             onHideWhitespaceInDiffChanged={
               isLoadingDiff ? noop : onHideWhitespaceInDiffChanged
             }
-            showMarkdownPreview={showMarkdownPreview}
+            markdownViewMode={markdownViewMode}
           />
         ) : null}
         {loadingIndicator}

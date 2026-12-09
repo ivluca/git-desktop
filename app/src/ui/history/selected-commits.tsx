@@ -36,6 +36,7 @@ import { pathExists } from '../lib/path-exists'
 import { UnreachableCommitsTab } from './unreachable-commits-dialog'
 import { ExpandableCommitSummary } from './expandable-commit-summary'
 import { DiffHeader } from '../diff/diff-header'
+import { MarkdownViewMode } from '../diff/markdown-diff'
 import { Account } from '../../models/account'
 import { Emoji } from '../../lib/emoji'
 
@@ -92,7 +93,7 @@ interface ISelectedCommitsProps {
 
 interface ISelectedCommitsState {
   readonly isExpanded: boolean
-  readonly showMarkdownPreview: boolean
+  readonly markdownViewMode: MarkdownViewMode
 }
 
 /** The History component. Contains the commit list, commit summary, and diff. */
@@ -107,7 +108,7 @@ export class SelectedCommits extends React.Component<
 
     this.state = {
       isExpanded: false,
-      showMarkdownPreview: false,
+      markdownViewMode: 'diff',
     }
   }
 
@@ -170,7 +171,7 @@ export class SelectedCommits extends React.Component<
           onChangeImageDiffType={this.props.onChangeImageDiffType}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
           onOpenSubmodule={this.props.onOpenSubmodule}
-          showMarkdownPreview={this.state.showMarkdownPreview}
+          markdownViewMode={this.state.markdownViewMode}
         />
       </div>
     )
@@ -189,14 +190,14 @@ export class SelectedCommits extends React.Component<
         diff={this.props.currentDiff}
         path={path}
         status={status}
-        showMarkdownPreview={this.state.showMarkdownPreview}
-        onShowMarkdownPreviewChanged={this.onShowMarkdownPreviewChanged}
+        markdownViewMode={this.state.markdownViewMode}
+        onMarkdownViewModeChanged={this.onMarkdownViewModeChanged}
       />
     )
   }
 
-  private onShowMarkdownPreviewChanged = (showMarkdownPreview: boolean) => {
-    this.setState({ showMarkdownPreview })
+  private onMarkdownViewModeChanged = (markdownViewMode: MarkdownViewMode) => {
+    this.setState({ markdownViewMode })
   }
 
   private renderCommitSummary(commits: ReadonlyArray<Commit>) {

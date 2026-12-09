@@ -31,7 +31,11 @@ import { BinaryFile } from './binary-file'
 import { SideBySideDiff } from './side-by-side-diff'
 import { IFileContents } from './syntax-highlighting'
 import { SubmoduleDiff } from './submodule-diff'
-import { isMarkdownFile, MarkdownDiff } from './markdown-diff'
+import {
+  isMarkdownFile,
+  MarkdownDiff,
+  MarkdownViewMode,
+} from './markdown-diff'
 
 // image used when no diff is displayed
 const NoDiffImage = encodePathAsUrl(__dirname, 'static/ufo-alert.svg')
@@ -105,8 +109,8 @@ interface IDiffProps {
   /** Called when the user changes the hide whitespace in diffs setting. */
   readonly onHideWhitespaceInDiffChanged: (checked: boolean) => void
 
-  /** Whether to display rendered Markdown instead of the source diff. */
-  readonly showMarkdownPreview?: boolean
+  /** How Markdown files should be displayed (diff, split, or preview). */
+  readonly markdownViewMode?: MarkdownViewMode
 }
 
 interface IDiffState {
@@ -125,17 +129,41 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
 
   public render() {
     const diff = this.props.diff
+    const viewMode = this.props.markdownViewMode ?? 'diff'
 
     if (
-      this.props.showMarkdownPreview &&
+      viewMode !== 'diff' &&
       isMarkdownFile(this.props.file.path) &&
       (diff.kind === DiffType.Text || diff.kind === DiffType.LargeText)
     ) {
+      if (viewMode === 'preview') {
+        return (
+          <MarkdownDiff
+            file={this.props.file}
+            fileContents={this.props.fileContents}
+          />
+        )
+      }
+
+      const diffPane =
+        diff.kind === DiffType.LargeText
+          ? this.state.forceShowLargeDiff
+            ? this.renderLargeText(diff)
+            : this.renderLargeTextDiff()
+          : this.renderText(diff)
+
       return (
-        <MarkdownDiff
-          file={this.props.file}
-          fileContents={this.props.fileContents}
-        />
+        <div className="markdown-split-view">
+          <div className="markdown-split-pane markdown-split-diff">
+            {diffPane}
+          </div>
+          <div className="markdown-split-pane markdown-split-preview">
+            <MarkdownDiff
+              file={this.props.file}
+              fileContents={this.props.fileContents}
+            />
+          </div>
+        </div>
       )
     }
 

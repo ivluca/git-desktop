@@ -15,6 +15,8 @@ import { IFileContents } from './syntax-highlighting'
 
 type ChangedFile = WorkingDirectoryFileChange | CommittedFileChange
 
+export type MarkdownViewMode = 'diff' | 'split' | 'preview'
+
 const LanguageExtensionAliases: Record<string, string> = {
   bash: 'sh',
   zsh: 'sh',

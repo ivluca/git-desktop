@@ -10,6 +10,7 @@ import { WorkingDirectoryFileChange } from '../../models/status'
 import { Repository } from '../../models/repository'
 import { Dispatcher } from '../dispatcher'
 import { SeamlessDiffSwitcher } from '../diff/seamless-diff-switcher'
+import { MarkdownViewMode } from '../diff/markdown-diff'
 import { PopupType } from '../../models/popup'
 
 interface IChangesProps {
@@ -54,7 +55,7 @@ interface IChangesProps {
 }
 
 interface IChangesState {
-  readonly showMarkdownPreview: boolean
+  readonly markdownViewMode: MarkdownViewMode
 }
 
 export class Changes extends React.Component<IChangesProps, IChangesState> {
@@ -62,7 +63,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
     super(props)
 
     this.state = {
-      showMarkdownPreview: false,
+      markdownViewMode: 'diff',
     }
   }
   /**
@@ -114,8 +115,8 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
           path={this.props.file.path}
           status={this.props.file.status}
           diff={this.props.diff}
-          showMarkdownPreview={this.state.showMarkdownPreview}
-          onShowMarkdownPreviewChanged={this.onShowMarkdownPreviewChanged}
+          markdownViewMode={this.state.markdownViewMode}
+          onMarkdownViewModeChanged={this.onMarkdownViewModeChanged}
         />
 
         <SeamlessDiffSwitcher
@@ -136,14 +137,14 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
           onOpenSubmodule={this.props.onOpenSubmodule}
           onChangeImageDiffType={this.props.onChangeImageDiffType}
           onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
-          showMarkdownPreview={this.state.showMarkdownPreview}
+          markdownViewMode={this.state.markdownViewMode}
         />
       </div>
     )
   }
 
-  private onShowMarkdownPreviewChanged = (showMarkdownPreview: boolean) => {
-    this.setState({ showMarkdownPreview })
+  private onMarkdownViewModeChanged = (markdownViewMode: MarkdownViewMode) => {
+    this.setState({ markdownViewMode })
   }
 
   private onHideWhitespaceInDiffChanged = (hideWhitespaceInDiff: boolean) => {

@@ -6,18 +6,18 @@ import { IDiff, DiffType } from '../../models/diff'
 import { Octicon, iconForStatus } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { mapStatus } from '../../lib/status'
-import { isMarkdownFile } from './markdown-diff'
+import { isMarkdownFile, MarkdownViewMode } from './markdown-diff'
 
 interface IDiffHeaderProps {
   readonly path: string
   readonly status: AppFileStatus
   readonly diff: IDiff | null
 
-  /** Whether to display rendered Markdown instead of the source diff. */
-  readonly showMarkdownPreview?: boolean
+  /** How Markdown files should be displayed (diff, split, or preview). */
+  readonly markdownViewMode?: MarkdownViewMode
 
-  /** Called when the user toggles between source diff and Markdown preview. */
-  readonly onShowMarkdownPreviewChanged?: (showMarkdownPreview: boolean) => void
+  /** Called when the user switches Markdown view mode. */
+  readonly onMarkdownViewModeChanged?: (mode: MarkdownViewMode) => void
 }
 
 interface IDiffHeaderState {
@@ -87,30 +87,32 @@ export class DiffHeader extends React.Component<
   }
 
   private onShowDiffClick = () => {
-    this.props.onShowMarkdownPreviewChanged?.(false)
+    this.props.onMarkdownViewModeChanged?.('diff')
+  }
+
+  private onShowMarkdownSplitClick = () => {
+    this.props.onMarkdownViewModeChanged?.('split')
   }
 
   private onShowMarkdownPreviewClick = () => {
-    this.props.onShowMarkdownPreviewChanged?.(true)
+    this.props.onMarkdownViewModeChanged?.('preview')
   }
 
   private renderMarkdownToggle() {
     const {
       path,
       diff,
-      showMarkdownPreview,
-      onShowMarkdownPreviewChanged,
+      markdownViewMode = 'diff',
+      onMarkdownViewModeChanged,
     } = this.props
 
     if (
-      onShowMarkdownPreviewChanged === undefined ||
+      onMarkdownViewModeChanged === undefined ||
       !isMarkdownFile(path) ||
       diff?.kind === DiffType.Submodule
     ) {
       return null
     }
-
-    const isPreview = showMarkdownPreview === true
 
     return (
       <div
@@ -120,8 +122,8 @@ export class DiffHeader extends React.Component<
       >
         <button
           type="button"
-          className={!isPreview ? 'active' : undefined}
-          aria-pressed={!isPreview}
+          className={markdownViewMode === 'diff' ? 'active' : undefined}
+          aria-pressed={markdownViewMode === 'diff'}
           aria-label="Display source diff"
           onClick={this.onShowDiffClick}
         >
@@ -130,8 +132,18 @@ export class DiffHeader extends React.Component<
         </button>
         <button
           type="button"
-          className={isPreview ? 'active' : undefined}
-          aria-pressed={isPreview}
+          className={markdownViewMode === 'split' ? 'active' : undefined}
+          aria-pressed={markdownViewMode === 'split'}
+          aria-label="Display split diff and Markdown preview"
+          onClick={this.onShowMarkdownSplitClick}
+        >
+          <Octicon symbol={octicons.columns} />
+          <span>Split</span>
+        </button>
+        <button
+          type="button"
+          className={markdownViewMode === 'preview' ? 'active' : undefined}
+          aria-pressed={markdownViewMode === 'preview'}
           aria-label="Display rendered Markdown"
           onClick={this.onShowMarkdownPreviewClick}
         >
