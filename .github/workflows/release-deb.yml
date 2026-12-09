@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag (e.g. v4.0.13). Required when running manually.'
+        description: 'Release tag (e.g. v1.0.0). Required when running manually.'
         required: true
         type: string
 
