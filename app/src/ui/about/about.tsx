@@ -413,7 +413,10 @@ export class About extends React.Component<IAboutProps, IAboutState> {
           <h1 id={titleId}>About {name}</h1>
           <p className="no-padding">
             <span className="selectable-text">
-              {versionText} ({this.props.applicationArchitecture})
+              {versionText}
+              {this.props.applicationArchitecture
+                ? ` (${this.props.applicationArchitecture})`
+                : null}
             </span>{' '}
             ({releaseNotesLink})
           </p>

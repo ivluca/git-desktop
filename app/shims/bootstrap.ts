@@ -76,6 +76,13 @@ for (const lvl of ['error', 'warn'] as const) {
 loadInit()
   .then(i => {
     ;(window as any).__APP_DIR__ = i.homeDir
+    if (typeof process !== 'undefined' && !process.arch) {
+      const archMap: Record<string, string> = {
+        x86_64: 'x64',
+        aarch64: 'arm64',
+      }
+      ;(process as any).arch = archMap[i.arch] ?? i.arch
+    }
     const r = document.documentElement.style
     if ((i as any).systemFont) {
       r.setProperty('--font-family-sans-serif', `'${(i as any).systemFont}', system-ui, sans-serif`)
