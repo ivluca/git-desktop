@@ -675,7 +675,7 @@ export class CommitMessage extends React.Component<
   }
 
   private get isCoAuthorInputEnabled() {
-    return this.props.repository.gitHubRepository !== null
+    return false
   }
 
   private get isCoAuthorInputVisible() {
@@ -732,29 +732,18 @@ export class CommitMessage extends React.Component<
   }
 
   private onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (
-      event.target instanceof HTMLTextAreaElement ||
-      event.target instanceof HTMLInputElement
-    ) {
-      return
-    }
-
-    showContextualMenu([this.getAddRemoveCoAuthorsMenuItem()])
+    // Co-authoring disabled
+    return
   }
 
   private onAutocompletingInputContextMenu = () => {
     const items: IMenuItem[] = [
-      this.getAddRemoveCoAuthorsMenuItem(),
-      { type: 'separator' },
       { role: 'editMenu' },
       { type: 'separator' },
-    ]
-
-    items.push(
       this.getCommitSpellcheckEnabilityMenuItem(
         this.props.commitSpellcheckEnabled
-      )
-    )
+      ),
+    ]
 
     showContextualMenu(items, true)
   }
