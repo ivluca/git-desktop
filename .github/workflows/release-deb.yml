@@ -105,5 +105,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag_name || github.ref_name }}
+          name: GitHub Desktop ${{ inputs.tag_name || github.ref_name }}
           files: src-tauri/target/release/bundle/deb/*.deb
           body_path: release-notes.md
