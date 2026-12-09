@@ -197,7 +197,12 @@ pub async fn http_fetch(
 ) -> Result<Value, String> {
     use std::sync::OnceLock;
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    let client = CLIENT.get_or_init(reqwest::Client::new);
+    let client = CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .user_agent(concat!("github-desktop/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    });
 
     let m = reqwest::Method::from_bytes(method.as_deref().unwrap_or("GET").as_bytes())
         .map_err(|e| e.to_string())?;
