@@ -52,8 +52,9 @@ jobs:
         run: |
           node vendor/yarn-1.21.1.js install --frozen-lockfile --ignore-scripts --ignore-engines
           node vendor/yarn-1.21.1.js --cwd app install --frozen-lockfile --ignore-scripts --ignore-engines
-          npm install --prefix /tmp/wpcli webpack-cli
-          ln -s /tmp/wpcli/node_modules/webpack-cli ./node_modules/webpack-cli
+          npm install --prefix /tmp/wpcli --omit=peer webpack-cli
+          rm -rf /tmp/wpcli/node_modules/webpack
+          cp -rn /tmp/wpcli/node_modules/* ./node_modules/
 
       - name: Run unit tests
         run: ./node_modules/.bin/jest --config ./app/jest.unit.config.js app/test/unit/markdown-diff-test.tsx
