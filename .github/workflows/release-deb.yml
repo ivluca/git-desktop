@@ -23,7 +23,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          submodules: recursive
+
+      - name: Ensure license and gitignore templates
+        run: |
+          if [ ! -d "app/static/common/choosealicense.com/_licenses" ]; then
+            rm -rf app/static/common/choosealicense.com
+            git clone --depth 1 https://github.com/github/choosealicense.com.git app/static/common/choosealicense.com
+          fi
+          if [ ! -d "app/static/common/gitignore" ] || [ -z "$(ls -A app/static/common/gitignore)" ]; then
+            rm -rf app/static/common/gitignore
+            git clone --depth 1 https://github.com/github/gitignore.git app/static/common/gitignore
+          fi
 
       - name: Install system dependencies
         run: |
