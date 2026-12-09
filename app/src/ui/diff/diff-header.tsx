@@ -60,18 +60,20 @@ export class DiffHeader extends React.Component<
 
     return (
       <div className="header">
-        <PathLabel path={this.props.path} status={this.props.status} />
+        <div className="path-with-copy">
+          <PathLabel path={this.props.path} status={this.props.status} />
 
-        <button
-          type="button"
-          className="copy-path-button"
-          aria-label="Copy file path"
-          onClick={this.onCopyPathClick}
-        >
-          <Octicon
-            symbol={this.state.copiedPath ? octicons.check : octicons.copy}
-          />
-        </button>
+          <button
+            type="button"
+            className="copy-path-button"
+            aria-label="Copy file path"
+            onClick={this.onCopyPathClick}
+          >
+            <Octicon
+              symbol={this.state.copiedPath ? octicons.check : octicons.copy}
+            />
+          </button>
+        </div>
 
         {this.renderMarkdownToggle()}
 

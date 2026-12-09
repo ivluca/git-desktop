@@ -923,6 +923,20 @@
       flex-shrink: 0;
     }
 
+    .path-with-copy {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      margin-right: var(--spacing-half);
+
+      .path-label-component {
+        flex-grow: 0;
+        flex-shrink: 1;
+        margin-right: var(--spacing-third);
+      }
+    }
+
     .copy-path-button {
       -webkit-appearance: none;
       display: inline-flex;
