@@ -141,6 +141,7 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
           <MarkdownDiff
             file={this.props.file}
             fileContents={this.props.fileContents}
+            repositoryPath={this.props.repository.path}
           />
         )
       }
@@ -161,6 +162,7 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
             <MarkdownDiff
               file={this.props.file}
               fileContents={this.props.fileContents}
+              repositoryPath={this.props.repository.path}
             />
           </div>
         </div>

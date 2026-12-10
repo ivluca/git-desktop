@@ -1,4 +1,6 @@
 import * as React from 'react'
+import * as Path from 'path'
+import { readFile } from 'fs/promises'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import memoizeOne from 'memoize-one'
@@ -71,6 +73,60 @@ function renderHighlightedLine(
   return frag
 }
 
+const ImageMimeTypes: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.bmp': 'image/bmp',
+  '.avif': 'image/avif',
+}
+
+/**
+ * Resolve a Markdown relative image src against the repository root and
+ * markdown file path, returning null for remote URLs or paths escaping the repo.
+ */
+export function resolveMarkdownImagePath(
+  rawSrc: string,
+  repositoryPath: string,
+  markdownFilePath: string
+): string | null {
+  const trimmed = rawSrc.trim()
+  if (
+    trimmed.length === 0 ||
+    /^(https?:|data:|blob:|mailto:|#|\/\/)/i.test(trimmed)
+  ) {
+    return null
+  }
+
+  const withoutQuery = trimmed.split(/[?#]/, 1)[0]
+  if (withoutQuery.length === 0) {
+    return null
+  }
+
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(withoutQuery)
+  } catch {
+    decoded = withoutQuery
+  }
+
+  const repoRoot = Path.resolve(repositoryPath)
+  const mdDir = Path.dirname(Path.resolve(repoRoot, markdownFilePath))
+  const candidate = decoded.startsWith('/')
+    ? Path.resolve(repoRoot, decoded.slice(1))
+    : Path.resolve(mdDir, decoded)
+
+  if (candidate !== repoRoot && !candidate.startsWith(repoRoot + Path.sep)) {
+    return null
+  }
+
+  return candidate
+}
+
 /** Returns whether the given file path is a Markdown file. */
 export function isMarkdownFile(path: string): boolean {
   const lower = path.toLowerCase()
@@ -88,6 +144,7 @@ const renderMarkdownToHtml = memoizeOne((markdown: string): string => {
 interface IMarkdownDiffProps {
   readonly file: ChangedFile
   readonly fileContents: IFileContents | null
+  readonly repositoryPath?: string
 }
 
 /** Renders a preview of a Markdown file's contents. */
@@ -95,19 +152,74 @@ export class MarkdownDiff extends React.PureComponent<IMarkdownDiffProps> {
   private containerRef = React.createRef<HTMLDivElement>()
   private contentRef = React.createRef<HTMLDivElement>()
   private isUnmounted = false
+  private objectUrls: string[] = []
 
   public componentDidMount() {
     this.containerRef.current?.addEventListener('click', this.onClick)
     this.highlightCodeBlocks()
+    this.resolveLocalImages()
   }
 
   public componentDidUpdate() {
     this.highlightCodeBlocks()
+    this.resolveLocalImages()
   }
 
   public componentWillUnmount() {
     this.isUnmounted = true
     this.containerRef.current?.removeEventListener('click', this.onClick)
+    this.revokeObjectUrls()
+  }
+
+  private revokeObjectUrls() {
+    for (const url of this.objectUrls) {
+      URL.revokeObjectURL(url)
+    }
+    this.objectUrls = []
+  }
+
+  private async resolveLocalImages() {
+    const contentEl = this.contentRef.current
+    const { repositoryPath, file } = this.props
+    if (contentEl === null || repositoryPath === undefined) {
+      return
+    }
+
+    const images = contentEl.querySelectorAll('img[src]')
+    for (const img of Array.from(images)) {
+      const rawSrc = img.getAttribute('src')
+      if (rawSrc === null) {
+        continue
+      }
+
+      const resolved = resolveMarkdownImagePath(
+        rawSrc,
+        repositoryPath,
+        file.path
+      )
+      if (resolved === null) {
+        continue
+      }
+
+      const ext = Path.extname(resolved).toLowerCase()
+      const mime = ImageMimeTypes[ext]
+      if (mime === undefined) {
+        continue
+      }
+
+      try {
+        const bytes = await readFile(resolved)
+        if (this.isUnmounted || !img.isConnected) {
+          return
+        }
+        const blob = new Blob([new Uint8Array(bytes)], { type: mime })
+        const url = URL.createObjectURL(blob)
+        this.objectUrls.push(url)
+        img.setAttribute('src', url)
+      } catch {
+        // Leave missing/unreadable local images as-is
+      }
+    }
   }
 
   private async highlightCodeBlocks() {

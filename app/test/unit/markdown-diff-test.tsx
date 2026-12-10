@@ -1,6 +1,10 @@
 import * as React from 'react'
 import * as ReactDOM from 'react-dom'
-import { isMarkdownFile, MarkdownDiff } from '../../src/ui/diff/markdown-diff'
+import {
+  isMarkdownFile,
+  MarkdownDiff,
+  resolveMarkdownImagePath,
+} from '../../src/ui/diff/markdown-diff'
 import { DiffHeader } from '../../src/ui/diff/diff-header'
 import {
   AppFileStatusKind,
@@ -33,6 +37,46 @@ describe('isMarkdownFile', () => {
     expect(isMarkdownFile('README.txt')).toBe(false)
     expect(isMarkdownFile('md.ts')).toBe(false)
     expect(isMarkdownFile('index.tsx')).toBe(false)
+  })
+})
+
+describe('resolveMarkdownImagePath', () => {
+  it('resolves relative paths from repo root and nested markdown files', () => {
+    expect(
+      resolveMarkdownImagePath(
+        'docs/images/preview.png',
+        '/repo',
+        'README.md'
+      )
+    ).toBe('/repo/docs/images/preview.png')
+
+    expect(
+      resolveMarkdownImagePath(
+        '../images/pic%201.png?raw=1',
+        '/repo',
+        'docs/guide/intro.md'
+      )
+    ).toBe('/repo/docs/images/pic 1.png')
+
+    expect(
+      resolveMarkdownImagePath('/assets/logo.svg', '/repo', 'docs/a.md')
+    ).toBe('/repo/assets/logo.svg')
+  })
+
+  it('ignores remote URLs and blocks traversal outside repository', () => {
+    expect(
+      resolveMarkdownImagePath(
+        'https://example.com/a.png',
+        '/repo',
+        'README.md'
+      )
+    ).toBeNull()
+    expect(
+      resolveMarkdownImagePath('data:image/png;base64,abc', '/repo', 'README.md')
+    ).toBeNull()
+    expect(
+      resolveMarkdownImagePath('../../etc/passwd', '/repo', 'README.md')
+    ).toBeNull()
   })
 })
 
