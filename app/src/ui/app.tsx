@@ -104,6 +104,7 @@ const ReleaseNotes = React.lazy(() =>
 import { DeletePullRequest } from './delete-branch/delete-pull-request-dialog'
 import { CommitConflictsWarning } from './merge-conflicts'
 import { AppTheme } from './app-theme'
+import { SeasonalSnow } from './window/seasonal-snow'
 import { ApplicationTheme } from './lib/application-theme'
 import { RepositoryStateCache } from '../lib/stores/repository-state-cache'
 import { PopupType, Popup } from '../models/popup'
@@ -1750,6 +1751,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             diffFontSize={this.state.diffFontSize}
             previewFontFamily={this.state.previewFontFamily}
             previewFontSize={this.state.previewFontSize}
+            seasonalSnowMode={this.state.seasonalSnowMode}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
             useCustomShell={this.state.useCustomShell}
@@ -3489,6 +3491,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         style={chromeStyle}
       >
         <AppTheme theme={currentTheme} />
+        <SeasonalSnow mode={this.state.seasonalSnowMode} />
         {this.renderTitlebar()}
         {this.state.showWelcomeFlow
           ? this.renderWelcomeFlow()

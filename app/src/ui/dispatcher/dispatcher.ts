@@ -21,6 +21,7 @@ import {
   CherryPickConflictState,
   MultiCommitOperationConflictState,
   IMultiCommitOperationState,
+  SeasonalSnowMode,
 } from '../../lib/app-state'
 import { assertNever, fatalError } from '../../lib/fatal-error'
 import {
@@ -2468,6 +2469,10 @@ export class Dispatcher {
 
   public setPreviewFontSize(fontSize: number) {
     return this.appStore._setPreviewFontSize(fontSize)
+  }
+
+  public setSeasonalSnowMode(mode: SeasonalSnowMode) {
+    return this.appStore._setSeasonalSnowMode(mode)
   }
   /*
    * Set the title bar style for the application

@@ -24,6 +24,7 @@ import { Appearance } from './appearance'
 import { DiffSettings } from './diff-settings'
 import { ApplicationTheme } from '../lib/application-theme'
 import { TitleBarStyle } from '../lib/title-bar-style'
+import { SeasonalSnowMode } from '../../lib/app-state'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { Integrations } from './integrations'
 import {
@@ -90,6 +91,7 @@ interface IPreferencesProps {
   readonly diffFontSize: number
   readonly previewFontFamily: string
   readonly previewFontSize: number
+  readonly seasonalSnowMode: SeasonalSnowMode
 }
 
 interface IPreferencesState {
@@ -148,6 +150,7 @@ interface IPreferencesState {
   readonly diffFontSize: number
   readonly previewFontFamily: string
   readonly previewFontSize: number
+  readonly seasonalSnowMode: SeasonalSnowMode
 }
 
 /**
@@ -212,6 +215,7 @@ export class Preferences extends React.Component<
       diffFontSize: this.props.diffFontSize,
       previewFontFamily: this.props.previewFontFamily,
       previewFontSize: this.props.previewFontSize,
+      seasonalSnowMode: this.props.seasonalSnowMode,
     }
   }
 
@@ -496,6 +500,8 @@ export class Preferences extends React.Component<
             onHideWhitespaceInDiffChanged={this.onHideWhitespaceInDiffChanged}
             showSideBySideDiff={this.state.showSideBySideDiff}
             onShowSideBySideDiffChanged={this.onShowSideBySideDiffChanged}
+            seasonalSnowMode={this.state.seasonalSnowMode}
+            onSeasonalSnowModeChanged={this.onSeasonalSnowModeChanged}
           />
         )
         break
@@ -755,6 +761,10 @@ export class Preferences extends React.Component<
     this.setState({ previewFontSize })
   }
 
+  private onSeasonalSnowModeChanged = (seasonalSnowMode: SeasonalSnowMode) => {
+    this.setState({ seasonalSnowMode })
+  }
+
   private renderFooter() {
     const hasDisabledError = this.state.disallowedCharactersMessage != null
 
@@ -915,6 +925,10 @@ export class Preferences extends React.Component<
 
     if (this.state.previewFontSize !== this.props.previewFontSize) {
       dispatcher.setPreviewFontSize(this.state.previewFontSize)
+    }
+
+    if (this.state.seasonalSnowMode !== this.props.seasonalSnowMode) {
+      dispatcher.setSeasonalSnowMode(this.state.seasonalSnowMode)
     }
 
     if (

@@ -13,6 +13,7 @@ import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { Select } from '../lib/select'
 import { encodePathAsUrl } from '../../lib/path'
 import { tabSizeDefault } from '../../lib/stores/app-store'
+import { SeasonalSnowMode } from '../../lib/app-state'
 
 interface IAppearanceProps {
   readonly selectedTheme: ApplicationTheme
@@ -25,21 +26,14 @@ interface IAppearanceProps {
   readonly onHideWhitespaceInDiffChanged: (hideWhitespaceInDiff: boolean) => void
   readonly showSideBySideDiff: boolean
   readonly onShowSideBySideDiffChanged: (showSideBySideDiff: boolean) => void
+  readonly seasonalSnowMode: SeasonalSnowMode
+  readonly onSeasonalSnowModeChanged: (mode: SeasonalSnowMode) => void
 }
 
 interface IAppearanceState {
   readonly selectedTheme: ApplicationTheme | null
   readonly selectedTabSize: number
   readonly titleBarStyle: TitleBarStyle
-}
-
-function getTitleBarStyleDescription(titleBarStyle: TitleBarStyle): string {
-  switch (titleBarStyle) {
-    case 'custom':
-      return 'Uses the menu system provided by GitHub Desktop, hiding the default chrome provided by your window manager.'
-    case 'native':
-      return 'Uses the menu system and chrome provided by your window manager.'
-  }
 }
 
 export class Appearance extends React.Component<
@@ -118,6 +112,14 @@ export class Appearance extends React.Component<
     this.props.onShowSideBySideDiffChanged(true)
   }
 
+  private onSeasonalSnowModeChanged = (
+    event: React.FormEvent<HTMLSelectElement>
+  ) => {
+    this.props.onSeasonalSnowModeChanged(
+      event.currentTarget.value as SeasonalSnowMode
+    )
+  }
+
   public renderThemeSwatch = (theme: ApplicationTheme) => {
     const darkThemeImage = encodePathAsUrl(__dirname, 'static/ghd_dark.svg')
     const lightThemeImage = encodePathAsUrl(__dirname, 'static/ghd_light.svg')
@@ -155,26 +157,32 @@ export class Appearance extends React.Component<
     }
   }
 
-  private renderTitleBarStyleDropdown() {
-    const { titleBarStyle } = this.state
-    const titleBarStyleDescription = getTitleBarStyleDescription(titleBarStyle)
-
+  private renderTitleBarAndSeasonalSection() {
     return (
-      <div className="advanced-section">
-        <h2>Title bar style</h2>
-
-        <Select
-          value={this.state.titleBarStyle}
-          onChange={this.onSelectChanged}
-        >
-          <option value="native">Native</option>
-          <option value="custom">Custom</option>
-        </Select>
-
-        <div className="git-settings-description">
-          {titleBarStyleDescription}
+      <>
+        <div className="appearance-section" style={{ marginTop: 14 }}>
+          <h2>Title bar style</h2>
+          <Select
+            value={this.state.titleBarStyle}
+            onChange={this.onSelectChanged}
+          >
+            <option value="native">Native</option>
+            <option value="custom">Custom</option>
+          </Select>
         </div>
-      </div>
+
+        <div className="appearance-section" style={{ marginTop: 14 }}>
+          <h2 id="seasonal-heading">Seasonal</h2>
+          <Select
+            value={this.props.seasonalSnowMode}
+            onChange={this.onSeasonalSnowModeChanged}
+          >
+            <option value="auto">Auto</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </Select>
+        </div>
+      </>
     )
   }
 
@@ -227,36 +235,39 @@ export class Appearance extends React.Component<
           ))}
         </Select>
 
-        <Row>
-          <Checkbox
-            label="Hide whitespace changes"
-            value={
-              this.props.hideWhitespaceInDiff
-                ? CheckboxValue.On
-                : CheckboxValue.Off
-            }
-            onChange={this.onHideWhitespaceChangesChanged}
-          />
-        </Row>
-        <div className="git-settings-description">
-          Interacting with individual lines or hunks will be disabled while
-          hiding whitespace.
+        <div style={{ marginTop: 8 }}>
+          <Row>
+            <Checkbox
+              label="Hide whitespace changes"
+              value={
+                this.props.hideWhitespaceInDiff
+                  ? CheckboxValue.On
+                  : CheckboxValue.Off
+              }
+              onChange={this.onHideWhitespaceChangesChanged}
+            />
+          </Row>
         </div>
 
-        <fieldset role="radiogroup">
-          <legend>Diff display</legend>
-          <RadioButton
-            value="Unified"
-            checked={!this.props.showSideBySideDiff}
-            label="Unified"
-            onSelected={this.onUnifiedSelected}
-          />
-          <RadioButton
-            value="Split"
-            checked={this.props.showSideBySideDiff}
-            label="Split"
-            onSelected={this.onSideBySideSelected}
-          />
+        <fieldset
+          role="radiogroup"
+          style={{ margin: '8px 0 0 0', padding: 0 }}
+        >
+          <legend style={{ marginBottom: 4 }}>Diff display</legend>
+          <div style={{ display: 'flex', gap: 'var(--spacing)' }}>
+            <RadioButton
+              value="Unified"
+              checked={!this.props.showSideBySideDiff}
+              label="Unified"
+              onSelected={this.onUnifiedSelected}
+            />
+            <RadioButton
+              value="Split"
+              checked={this.props.showSideBySideDiff}
+              label="Split"
+              onSelected={this.onSideBySideSelected}
+            />
+          </div>
         </fieldset>
       </div>
     )
@@ -267,7 +278,7 @@ export class Appearance extends React.Component<
       <DialogContent>
         {this.renderSelectedTheme()}
         {this.renderSelectedTabSize()}
-        {this.renderTitleBarStyleDropdown()}
+        {this.renderTitleBarAndSeasonalSection()}
       </DialogContent>
     )
   }

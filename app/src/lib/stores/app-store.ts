@@ -129,6 +129,7 @@ import {
   IMultiCommitOperationState,
   IConstrainedValue,
   ICompareState,
+  SeasonalSnowMode,
 } from '../app-state'
 import {
   findEditorOrDefault,
@@ -423,6 +424,10 @@ const previewFontFamilyKey = 'preview-font-family'
 export const previewFontSizeDefault = 14
 const previewFontSizeKey = 'preview-font-size'
 
+export { SeasonalSnowMode }
+export const seasonalSnowModeDefault: SeasonalSnowMode = 'auto'
+const seasonalSnowModeKey = 'seasonal-snow-mode'
+
 const shellKey = 'shell'
 
 const repositoryIndicatorsEnabledKey = 'enable-repository-indicators'
@@ -570,6 +575,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private diffFontSize = diffFontSizeDefault
   private previewFontFamily = previewFontFamilyDefault
   private previewFontSize = previewFontSizeDefault
+  private seasonalSnowMode: SeasonalSnowMode = seasonalSnowModeDefault
   private titleBarStyle: TitleBarStyle = 'native'
 
   private useWindowsOpenSSH: boolean = false
@@ -1077,6 +1083,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       diffFontSize: this.diffFontSize,
       previewFontFamily: this.previewFontFamily,
       previewFontSize: this.previewFontSize,
+      seasonalSnowMode: this.seasonalSnowMode,
       titleBarStyle: this.titleBarStyle,
       apiRepositories: this.apiRepositoriesStore.getState(),
       useWindowsOpenSSH: this.useWindowsOpenSSH,
@@ -2286,6 +2293,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
       previewFontSizeKey,
       previewFontSizeDefault
     )
+    const savedSnowMode = localStorage.getItem(seasonalSnowModeKey)
+    this.seasonalSnowMode =
+      savedSnowMode === 'auto' ||
+      savedSnowMode === 'on' ||
+      savedSnowMode === 'off'
+        ? savedSnowMode
+        : seasonalSnowModeDefault
 
     themeChangeMonitor.onThemeChanged(theme => {
       this.currentTheme = theme
@@ -6765,6 +6779,12 @@ export class AppStore extends TypedBaseStore<IAppState> {
       setNumber(previewFontSizeKey, fontSize)
       this.emitUpdate()
     }
+  }
+
+  public _setSeasonalSnowMode(mode: SeasonalSnowMode) {
+    this.seasonalSnowMode = mode
+    localStorage.setItem(seasonalSnowModeKey, mode)
+    this.emitUpdate()
   }
 
   /*

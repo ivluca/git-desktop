@@ -38,6 +38,8 @@ import { ManualConflictResolution } from '../models/manual-conflict-resolution'
 import { Banner } from '../models/banner'
 import { IStashEntry } from '../models/stash-entry'
 import { TutorialStep } from '../models/tutorial-step'
+
+export type SeasonalSnowMode = 'auto' | 'on' | 'off'
 import { UncommittedChangesStrategy } from '../models/uncommitted-changes-strategy'
 import { DragElement } from '../models/drag-drop'
 import { ILastThankYou } from '../models/last-thank-you'
@@ -304,6 +306,9 @@ export interface IAppState {
 
   /** Custom font size (in px) for Markdown preview */
   readonly previewFontSize: number
+
+  /** Seasonal snow overlay mode */
+  readonly seasonalSnowMode: SeasonalSnowMode
 
   /** The selected title bar style for the application */
   readonly titleBarStyle: TitleBarStyle
