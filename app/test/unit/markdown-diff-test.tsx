@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as ReactDOM from 'react-dom'
 import { isMarkdownFile, MarkdownDiff } from '../../src/ui/diff/markdown-diff'
+import { DiffHeader } from '../../src/ui/diff/diff-header'
 import {
   AppFileStatusKind,
   WorkingDirectoryFileChange,
@@ -154,5 +155,116 @@ describe('MarkdownDiff', () => {
     expect(container.querySelector('a')?.getAttribute('href')).toBe(
       'https://github.com'
     )
+  })
+})
+
+describe('DiffHeader Markdown shortcut', () => {
+  let container: HTMLDivElement
+
+  beforeEach(() => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+  })
+
+  afterEach(() => {
+    ReactDOM.unmountComponentAtNode(container)
+    container.remove()
+  })
+
+  it('toggles from diff to preview and back with Ctrl+Shift+V', () => {
+    const onModeChanged = jest.fn()
+
+    ReactDOM.render(
+      <DiffHeader
+        path="README.md"
+        status={{ kind: AppFileStatusKind.Modified }}
+        diff={null}
+        markdownViewMode="diff"
+        onMarkdownViewModeChanged={onModeChanged}
+      />,
+      container
+    )
+
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'V',
+        ctrlKey: true,
+        shiftKey: true,
+        cancelable: true,
+      })
+    )
+    expect(onModeChanged).toHaveBeenCalledWith('preview')
+
+    onModeChanged.mockClear()
+
+    ReactDOM.render(
+      <DiffHeader
+        path="README.md"
+        status={{ kind: AppFileStatusKind.Modified }}
+        diff={null}
+        markdownViewMode="preview"
+        onMarkdownViewModeChanged={onModeChanged}
+      />,
+      container
+    )
+
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'V',
+        ctrlKey: true,
+        shiftKey: true,
+        cancelable: true,
+      })
+    )
+    expect(onModeChanged).toHaveBeenCalledWith('diff')
+  })
+
+  it('ignores Ctrl+Shift+V for non-markdown files or inside inputs', () => {
+    const onModeChanged = jest.fn()
+
+    ReactDOM.render(
+      <DiffHeader
+        path="index.ts"
+        status={{ kind: AppFileStatusKind.Modified }}
+        diff={null}
+        markdownViewMode="diff"
+        onMarkdownViewModeChanged={onModeChanged}
+      />,
+      container
+    )
+
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'V',
+        ctrlKey: true,
+        shiftKey: true,
+        cancelable: true,
+      })
+    )
+    expect(onModeChanged).not.toHaveBeenCalled()
+
+    ReactDOM.render(
+      <DiffHeader
+        path="README.md"
+        status={{ kind: AppFileStatusKind.Modified }}
+        diff={null}
+        markdownViewMode="diff"
+        onMarkdownViewModeChanged={onModeChanged}
+      />,
+      container
+    )
+
+    const input = document.createElement('input')
+    container.appendChild(input)
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'V',
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+    expect(onModeChanged).not.toHaveBeenCalled()
   })
 })

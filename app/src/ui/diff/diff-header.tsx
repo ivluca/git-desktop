@@ -36,9 +36,57 @@ export class DiffHeader extends React.Component<
     this.state = { copiedPath: false }
   }
 
+  public componentDidMount() {
+    window.addEventListener('keydown', this.onWindowKeyDown)
+  }
+
   public componentWillUnmount() {
+    window.removeEventListener('keydown', this.onWindowKeyDown)
     if (this.copiedTimeoutId !== null) {
       window.clearTimeout(this.copiedTimeoutId)
+    }
+  }
+
+  private canToggleMarkdownView(): boolean {
+    const { path, diff, onMarkdownViewModeChanged } = this.props
+
+    return (
+      onMarkdownViewModeChanged !== undefined &&
+      isMarkdownFile(path) &&
+      diff?.kind !== DiffType.Submodule
+    )
+  }
+
+  private onWindowKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || !this.canToggleMarkdownView()) {
+      return
+    }
+
+    const target = event.target as HTMLElement | null
+    if (
+      target !== null &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return
+    }
+
+    const isCmdOrCtrl = __DARWIN__
+      ? event.metaKey && !event.ctrlKey
+      : event.ctrlKey && !event.metaKey
+
+    if (
+      isCmdOrCtrl &&
+      event.shiftKey &&
+      !event.altKey &&
+      event.key.toLowerCase() === 'v'
+    ) {
+      event.preventDefault()
+      const nextMode: MarkdownViewMode =
+        this.props.markdownViewMode === 'preview' ? 'diff' : 'preview'
+      this.props.onMarkdownViewModeChanged?.(nextMode)
     }
   }
 
@@ -99,18 +147,9 @@ export class DiffHeader extends React.Component<
   }
 
   private renderMarkdownToggle() {
-    const {
-      path,
-      diff,
-      markdownViewMode = 'diff',
-      onMarkdownViewModeChanged,
-    } = this.props
+    const { markdownViewMode = 'diff' } = this.props
 
-    if (
-      onMarkdownViewModeChanged === undefined ||
-      !isMarkdownFile(path) ||
-      diff?.kind === DiffType.Submodule
-    ) {
+    if (!this.canToggleMarkdownView()) {
       return null
     }
 
