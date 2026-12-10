@@ -11,6 +11,7 @@ interface ICommittedFileItemProps {
   readonly availableWidth: number
   readonly file: CommittedFileChange
   readonly focused: boolean
+  readonly displayPath?: string
 }
 
 export class CommittedFileItem extends React.Component<ICommittedFileItemProps> {
@@ -31,7 +32,7 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
     return (
       <div className="file">
         <PathLabel
-          path={file.path}
+          path={this.props.displayPath ?? file.path}
           status={file.status}
           availableWidth={availablePathWidth}
           ariaHidden={true}

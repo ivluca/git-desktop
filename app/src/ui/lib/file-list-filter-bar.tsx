@@ -83,6 +83,27 @@ export class FileListFilterBar extends React.PureComponent<IFileListFilterBarPro
   }
 }
 
+export const TREE_INDENT_STEP = 16
+
+export const TreeIndentGuides: React.FC<{ readonly depth: number }> = ({
+  depth,
+}) => {
+  if (depth <= 0) {
+    return null
+  }
+  const guides: JSX.Element[] = []
+  for (let i = 0; i < depth; i++) {
+    guides.push(
+      <span
+        key={i}
+        className="tree-indent-guide"
+        style={{ left: `${18 + i * TREE_INDENT_STEP}px` }}
+      />
+    )
+  }
+  return <>{guides}</>
+}
+
 interface IFileTreeDirRowItemProps {
   readonly row: IFileTreeDirRow
   readonly onToggleDir: (dirPath: string) => void
@@ -102,16 +123,15 @@ export class FileTreeDirRowItem extends React.PureComponent<IFileTreeDirRowItemP
       // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
       <div
         className="file-tree-dir-row"
-        style={{ paddingLeft: `${row.depth * 14 + 8}px` }}
+        style={{ paddingLeft: `${row.depth * TREE_INDENT_STEP + 6}px` }}
         onClick={this.onClick}
       >
+        <TreeIndentGuides depth={row.depth} />
         <Octicon
           symbol={row.isCollapsed ? octicons.chevronRight : octicons.chevronDown}
           className="dir-chevron"
         />
-        <Octicon symbol={octicons.fileDirectory} className="dir-icon" />
         <span className="dir-name">{row.name}</span>
-        <span className="dir-count">{row.fileCount}</span>
       </div>
     )
   }

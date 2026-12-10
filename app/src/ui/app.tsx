@@ -69,7 +69,8 @@ import {
 } from './main-process-proxy'
 import { DiscardChanges } from './discard-changes'
 import { Welcome } from './welcome'
-import { AppMenuBar } from './app-menu'
+import { AppMenuBar, NativeMenuButton } from './app-menu'
+import { WindowControls } from './window/window-controls'
 import { UpdateAvailable, renderBanner } from './banners'
 const Preferences = React.lazy(() =>
   import('./preferences').then(m => ({ default: m.Preferences }))
@@ -1594,6 +1595,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         windowZoomFactor={this.state.windowZoomFactor}
       >
         {this.renderAppMenuBar()}
+        <div className="titlebar-drag-spacer" data-tauri-drag-region={true} />
         {!inWelcomeFlow && this.renderTitlebarTerminalButton()}
       </TitleBar>
     )
@@ -3404,14 +3406,44 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
 
     const width = clamp(this.state.sidebarWidth)
+    const isNativeLinux = __LINUX__ && this.state.titleBarStyle === 'native'
+    const showNativeMenu =
+      isNativeLinux &&
+      this.state.appMenuState.length > 0 &&
+      !this.state.showWelcomeFlow
+
+    const currentFoldout = this.state.currentFoldout
+    const foldoutState =
+      currentFoldout && currentFoldout.type === FoldoutType.AppMenu
+        ? currentFoldout
+        : null
 
     return (
       <Toolbar id="desktop-app-toolbar">
-        <div className="sidebar-section" style={{ width }}>
+        {showNativeMenu && (
+          <NativeMenuButton
+            appMenu={this.state.appMenuState}
+            dispatcher={this.props.dispatcher}
+            foldoutState={foldoutState}
+          />
+        )}
+        <div
+          className="sidebar-section"
+          style={{ width: showNativeMenu ? Math.max(0, width - 42) : width }}
+        >
           {this.renderRepositoryToolbarButton()}
         </div>
         {this.renderBranchToolbarButton()}
         {this.renderPushPullToolbarButton()}
+        {isNativeLinux && (
+          <div className="toolbar-drag-spacer" data-tauri-drag-region={true} />
+        )}
+        {isNativeLinux && (
+          <div className="toolbar-native-actions">
+            {!this.state.showWelcomeFlow && this.renderTitlebarTerminalButton()}
+            {this.state.windowState !== 'full-screen' && <WindowControls />}
+          </div>
+        )}
       </Toolbar>
     )
   }
@@ -3529,10 +3561,15 @@ export class App extends React.Component<IAppProps, IAppState> {
       return null
     }
 
+    const isMaximizedOrFullscreen =
+      this.state.windowState === 'maximized' ||
+      this.state.windowState === 'full-screen'
+
     const className = classNames(
       this.state.appIsFocused ? 'focused' : 'blurred',
       {
         'underline-links': this.state.underlineLinks,
+        'window-maximized-or-fullscreen': isMaximizedOrFullscreen,
       }
     )
 

@@ -36,7 +36,7 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
 - **Configurable in Options**: Auto-detects installed system shells (`/etc/shells` + `$SHELL`, with custom path support) and cursor style/blink in **File -> Options -> Integrations**, with drag-to-resize and maximize controls.
 
 ### Markdown & Diff Experience
-- **Built-in Markdown Preview & Split View**: `Diff | Split | Preview` toggle (or `Ctrl+Shift+V` shortcut) on `.md` / `.markdown` files in both **Changes** and **History** views, supporting side-by-side diff + preview, GFM tables, task lists, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
+- **Built-in Markdown Preview**: `Diff | Preview` toggle (or `Ctrl+Shift+V` shortcut) on `.md` / `.markdown` files in both **Changes** and **History** views, supporting GFM tables, task lists, local repository images, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
 - **File Filter & Tree View**: Filter changed files by name/extension and switch between flat **List** and collapsible folder **Tree** view in both **Changes** and **History**.
 - **Copy File Path**: One-click copy button next to the file path on `DiffHeader`.
 - **Custom Typography**: Unified **File -> Options -> Fonts & Diff** tab to customize font family & font size for Diff Code, Markdown Preview, and Terminal with live preview.

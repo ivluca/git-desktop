@@ -1,10 +1,8 @@
 // WebKitGTK paints native GTK2/3-style form controls (teal checkboxes, beveled
 // inputs). Redraw them cleanly using the app's CSS variables so they match
-// Electron/Chromium, and hide duplicate custom window controls since the OS
-// provides the window titlebar.
+// Electron/Chromium.
 
 #desktop-app-title-bar {
-  .window-controls,
   .resize-handle {
     display: none !important;
   }

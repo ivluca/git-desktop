@@ -16,6 +16,7 @@ interface IChangedFileProps {
   readonly disableSelection: boolean
   readonly checkboxTooltip?: string
   readonly focused: boolean
+  readonly displayPath?: string
   readonly onIncludeChanged: (path: string, include: boolean) => void
 }
 
@@ -84,7 +85,7 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
         </TooltippedContent>
 
         <PathLabel
-          path={path}
+          path={this.props.displayPath ?? path}
           status={status}
           availableWidth={availablePathWidth}
           ariaHidden={true}

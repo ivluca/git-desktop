@@ -59,6 +59,8 @@ import {
 import {
   FileListFilterBar,
   FileTreeDirRowItem,
+  TREE_INDENT_STEP,
+  TreeIndentGuides,
 } from '../lib/file-list-filter-bar'
 import { TooltipDirection } from '../lib/tooltip'
 import { Popup } from '../../models/popup'
@@ -369,7 +371,8 @@ export class ChangesList extends React.Component<
     }
 
     const file = item.file
-    const indent = item.depth * 14
+    const isTreeMode = this.state.viewMode === 'tree'
+    const indent = isTreeMode ? item.depth * TREE_INDENT_STEP + 6 : 0
     const selection = file.selection.getSelectionType()
     const { submoduleStatus } = file.status
 
@@ -409,6 +412,7 @@ export class ChangesList extends React.Component<
     const changedFile = (
       <ChangedFile
         file={file}
+        displayPath={isTreeMode ? item.name : undefined}
         include={isPartiallyCommittableSubmodule && include ? null : include}
         key={file.id}
         onIncludeChanged={onIncludeChanged}
@@ -419,12 +423,13 @@ export class ChangesList extends React.Component<
       />
     )
 
-    if (indent > 0) {
+    if (isTreeMode) {
       return (
         <div
           className="file-tree-file-wrap"
           style={{ paddingLeft: `${indent}px` }}
         >
+          <TreeIndentGuides depth={item.depth} />
           {changedFile}
         </div>
       )
@@ -1103,7 +1108,11 @@ export class ChangesList extends React.Component<
 
     return (
       <>
-        <div className="changes-list-container file-list">
+        <div
+          className={classNames('changes-list-container', 'file-list', {
+            'file-tree-mode': this.state.viewMode === 'tree',
+          })}
+        >
           <div
             className="header"
             onContextMenu={this.onContextMenu}

@@ -116,6 +116,7 @@ export class TitleBar extends React.Component<ITitleBarProps> {
       <div
         className={titleBarClass}
         id="desktop-app-title-bar"
+        data-tauri-drag-region={true}
         onDoubleClick={onTitlebarDoubleClick}
         style={this.getStyle(this.props.windowZoomFactor)}
       >

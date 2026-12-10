@@ -121,10 +121,19 @@
     }
   }
 
+  .tree-indent-guide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: rgba(128, 128, 128, 0.22);
+    pointer-events: none;
+  }
+
   .file-tree-dir-row {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     width: 100%;
     height: 100%;
     padding-right: var(--spacing);
@@ -137,13 +146,7 @@
       height: 12px;
       flex-shrink: 0;
       color: var(--text-secondary-color);
-    }
-
-    .dir-icon {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      color: var(--text-secondary-color);
+      opacity: 0.85;
     }
 
     .dir-name {
@@ -152,16 +155,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-weight: var(--font-weight-semibold);
-    }
-
-    .dir-count {
-      flex-shrink: 0;
-      padding: 0 5px;
-      border-radius: 10px;
-      background: var(--box-alt-background-color);
-      color: var(--text-secondary-color);
-      font-size: var(--font-size-xs);
+      font-weight: 500;
     }
   }
 
@@ -170,6 +164,38 @@
     width: 100%;
     height: 100%;
     min-width: 0;
+  }
+
+  &.file-tree-mode {
+    .list-item {
+      border-bottom: none;
+      padding: 1px 6px;
+      background: transparent !important;
+
+      .list-item-content-wrapper {
+        border-radius: 6px;
+        transition: background-color 80ms ease;
+      }
+
+      &:not(.not-selectable):not(.selected):hover .list-item-content-wrapper {
+        background-color: var(--list-item-hover-background-color);
+      }
+
+      &.selected .list-item-content-wrapper {
+        background-color: var(--box-selected-background-color);
+      }
+    }
+
+    .list-focus-container.focus-within
+      .list-item.selected:not(.in-keyboard-insertion-mode)
+      .list-item-content-wrapper {
+      background-color: var(--box-selected-active-background-color);
+    }
+
+    .file-tree-file-wrap .file {
+      padding-left: 2px;
+      padding-right: 8px;
+    }
   }
 
   .list-item {

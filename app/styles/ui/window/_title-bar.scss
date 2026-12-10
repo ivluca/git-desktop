@@ -57,16 +57,21 @@
   // automatically even for borderless window so we only render
   // controls on Windows.
   .window-controls {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
     flex-grow: 0;
     flex-shrink: 0;
-    margin-left: auto;
+    margin-left: 0;
 
     // Each button contains a single SVG element with a Windows 10-replica
     // icon for the function it represents
     button {
       -webkit-app-region: no-drag;
 
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       position: relative;
       width: 45px;
       height: 100%;
@@ -124,6 +129,68 @@
       /* https://css-tricks.com/cascading-svg-fill-color/ */
       svg {
         fill: currentColor;
+      }
+    }
+  }
+
+  @include linux {
+    .window-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px 0 6px;
+      height: 100%;
+
+      button {
+        width: 13px;
+        height: 13px;
+        min-width: 13px;
+        border-radius: 50%;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: filter 0.15s ease, background-color 0.15s ease;
+
+        svg {
+          width: 7px;
+          height: 7px;
+          opacity: 0;
+          fill: rgba(0, 0, 0, 0.75);
+          transition: opacity 0.12s ease;
+        }
+
+        &.minimize {
+          background-color: #fdbc40;
+          &:hover,
+          &:active {
+            background-color: #fdbc40;
+            filter: brightness(0.92);
+          }
+        }
+
+        &.maximize,
+        &.restore {
+          background-color: #34c749;
+          &:hover,
+          &:active {
+            background-color: #34c749;
+            filter: brightness(0.92);
+          }
+        }
+
+        &.close {
+          background-color: #fc615d;
+          &:hover,
+          &:active {
+            background-color: #fc615d;
+            filter: brightness(0.92);
+          }
+        }
+      }
+
+      &:hover button svg {
+        opacity: 1;
       }
     }
   }

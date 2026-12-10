@@ -106,7 +106,13 @@ export class WindowControls extends React.Component<{}, IWindowControlState> {
         tooltip={title}
         tooltipClassName="window-controls-tooltip"
       >
-        <svg aria-hidden="true" version="1.1" width="10" height="10">
+        <svg
+          aria-hidden="true"
+          version="1.1"
+          viewBox="0 0 10 10"
+          width="10"
+          height="10"
+        >
           <path d={path} />
         </svg>
       </Button>

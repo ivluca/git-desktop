@@ -37,7 +37,12 @@ pub async fn ipc_invoke(app: AppHandle, channel: String, args: Vec<Value>) -> Re
         "minimize-window" => { if let Some(w) = win { let _ = w.minimize(); } Value::Null }
         "maximize-window" => { if let Some(w) = win { let _ = w.maximize(); } Value::Null }
         "unmaximize-window" => { if let Some(w) = win { let _ = w.unmaximize(); } Value::Null }
-        "close-window" | "quit-app" => { app.exit(0); Value::Null }
+        "close-window" | "quit-app" => {
+            crate::window_state::save(&app);
+            app.state::<std::sync::Arc<crate::terminal::PtyManager>>().kill_all();
+            app.exit(0);
+            Value::Null
+        }
         "restart-app" => { app.restart(); }
         "focus-window" => { if let Some(w) = win { let _ = w.set_focus(); } Value::Null }
         "is-window-focused" => json!(win.map(|w| w.is_focused().unwrap_or(false)).unwrap_or(false)),

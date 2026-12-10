@@ -92,3 +92,111 @@
     border-bottom: 1px solid var(--app-menu-divider-color);
   }
 }
+
+.toolbar-dropdown.native-menu-button {
+  width: 42px;
+  flex-shrink: 0;
+
+  > .toolbar-button > button {
+    justify-content: center;
+    padding: 0 var(--spacing);
+  }
+}
+
+.titlebar-drag-spacer {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 24px;
+}
+
+.toolbar-drag-spacer {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 24px;
+}
+
+.toolbar-native-actions {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: var(--spacing-half);
+
+  .titlebar-terminal-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--toolbar-text-color);
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  .window-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 0 6px;
+    height: 100%;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 13px;
+      height: 13px;
+      min-width: 13px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      border-radius: 50%;
+      transition: filter 0.15s ease, background-color 0.15s ease;
+
+      svg {
+        width: 7px;
+        height: 7px;
+        opacity: 0;
+        fill: rgba(0, 0, 0, 0.75);
+        transition: opacity 0.12s ease;
+      }
+
+      &.minimize {
+        background-color: #fdbc40;
+        &:hover,
+        &:active {
+          background-color: #fdbc40;
+          filter: brightness(0.92);
+        }
+      }
+
+      &.maximize,
+      &.restore {
+        background-color: #34c749;
+        &:hover,
+        &:active {
+          background-color: #34c749;
+          filter: brightness(0.92);
+        }
+      }
+
+      &.close {
+        background-color: #fc615d;
+        &:hover,
+        &:active {
+          background-color: #fc615d;
+          filter: brightness(0.92);
+        }
+      }
+    }
+
+    &:hover button svg {
+      opacity: 1;
+    }
+  }
+}

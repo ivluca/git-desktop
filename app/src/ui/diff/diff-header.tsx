@@ -138,10 +138,6 @@ export class DiffHeader extends React.Component<
     this.props.onMarkdownViewModeChanged?.('diff')
   }
 
-  private onShowMarkdownSplitClick = () => {
-    this.props.onMarkdownViewModeChanged?.('split')
-  }
-
   private onShowMarkdownPreviewClick = () => {
     this.props.onMarkdownViewModeChanged?.('preview')
   }
@@ -167,17 +163,6 @@ export class DiffHeader extends React.Component<
           onClick={this.onShowDiffClick}
         >
           <Octicon symbol={octicons.code} />
-          <span>Diff</span>
-        </button>
-        <button
-          type="button"
-          className={markdownViewMode === 'split' ? 'active' : undefined}
-          aria-pressed={markdownViewMode === 'split'}
-          aria-label="Display split diff and Markdown preview"
-          onClick={this.onShowMarkdownSplitClick}
-        >
-          <Octicon symbol={octicons.columns} />
-          <span>Split</span>
         </button>
         <button
           type="button"
@@ -187,7 +172,6 @@ export class DiffHeader extends React.Component<
           onClick={this.onShowMarkdownPreviewClick}
         >
           <Octicon symbol={octicons.eye} />
-          <span>Preview</span>
         </button>
       </div>
     )

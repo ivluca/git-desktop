@@ -24,8 +24,8 @@
     -webkit-appearance: none;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
+    justify-content: center;
+    padding: 0 7px;
     height: 22px;
     border: none;
     background: transparent;
@@ -54,28 +54,6 @@
       width: 14px;
       height: 14px;
     }
-  }
-}
-
-.markdown-split-view {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-
-  .markdown-split-pane {
-    flex: 1 1 50%;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .markdown-split-diff {
-    border-right: 1px solid var(--diff-border-color);
   }
 }
 

@@ -12,10 +12,12 @@
       {
         "label": "main",
         "title": "GitHub Desktop",
-        "width": 960,
-        "height": 660,
-        "minWidth": 600,
-        "minHeight": 400,
+        "width": 1555,
+        "height": 842,
+        "minWidth": 960,
+        "minHeight": 620,
+        "decorations": false,
+        "transparent": true,
         "visible": false
       }
     ],

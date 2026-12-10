@@ -132,40 +132,16 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
     const viewMode = this.props.markdownViewMode ?? 'diff'
 
     if (
-      viewMode !== 'diff' &&
+      viewMode === 'preview' &&
       isMarkdownFile(this.props.file.path) &&
       (diff.kind === DiffType.Text || diff.kind === DiffType.LargeText)
     ) {
-      if (viewMode === 'preview') {
-        return (
-          <MarkdownDiff
-            file={this.props.file}
-            fileContents={this.props.fileContents}
-            repositoryPath={this.props.repository.path}
-          />
-        )
-      }
-
-      const diffPane =
-        diff.kind === DiffType.LargeText
-          ? this.state.forceShowLargeDiff
-            ? this.renderLargeText(diff)
-            : this.renderLargeTextDiff()
-          : this.renderText(diff)
-
       return (
-        <div className="markdown-split-view">
-          <div className="markdown-split-pane markdown-split-diff">
-            {diffPane}
-          </div>
-          <div className="markdown-split-pane markdown-split-preview">
-            <MarkdownDiff
-              file={this.props.file}
-              fileContents={this.props.fileContents}
-              repositoryPath={this.props.repository.path}
-            />
-          </div>
-        </div>
+        <MarkdownDiff
+          file={this.props.file}
+          fileContents={this.props.fileContents}
+          repositoryPath={this.props.repository.path}
+        />
       )
     }
 

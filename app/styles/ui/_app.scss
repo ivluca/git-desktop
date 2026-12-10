@@ -16,6 +16,15 @@
 
     width: 100%;
     height: 100%;
+    background-color: var(--background-color);
+    border-radius: 10px;
+    border: 1px solid var(--box-border-color, rgba(255, 255, 255, 0.12));
+    overflow: hidden;
+
+    &.window-maximized-or-fullscreen {
+      border-radius: 0;
+      border: none;
+    }
   }
 
   // main non-window chrome wrapper

@@ -12,6 +12,8 @@ import {
 import {
   FileListFilterBar,
   FileTreeDirRowItem,
+  TREE_INDENT_STEP,
+  TreeIndentGuides,
 } from '../lib/file-list-filter-bar'
 
 interface IFileListProps {
@@ -108,14 +110,17 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
       return <FileTreeDirRowItem row={item} onToggleDir={this.onToggleDir} />
     }
 
-    const indent = item.depth * 14
+    const isTreeMode = this.state.viewMode === 'tree'
+    const indent = isTreeMode ? item.depth * TREE_INDENT_STEP + 6 : 0
     return (
       <div
-        className={indent > 0 ? 'file-tree-file-wrap' : undefined}
-        style={indent > 0 ? { paddingLeft: `${indent}px` } : undefined}
+        className={isTreeMode ? 'file-tree-file-wrap' : undefined}
+        style={isTreeMode ? { paddingLeft: `${indent}px` } : undefined}
       >
+        {isTreeMode && <TreeIndentGuides depth={item.depth} />}
         <CommittedFileItem
           file={item.file}
+          displayPath={isTreeMode ? item.name : undefined}
           availableWidth={Math.max(0, this.props.availableWidth - indent)}
           focused={this.state.focusedRow === row}
         />
@@ -162,8 +167,11 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
   public render() {
     const rows = this.getDisplayedRows()
 
+    const listClassName =
+      this.state.viewMode === 'tree' ? 'file-list file-tree-mode' : 'file-list'
+
     return (
-      <div className="file-list">
+      <div className={listClassName}>
         <FileListFilterBar
           filterText={this.state.filterText}
           onFilterTextChanged={this.onFilterTextChanged}
