@@ -3,7 +3,7 @@
   "productName": "GitHub Desktop",
   "bundleID": "com.github.GitHubClient",
   "companyName": "GitHub, Inc.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "main": "./main.js",
   "repository": {
     "type": "git",
@@ -19,6 +19,9 @@
   "dependencies": {
     "@floating-ui/react-dom": "^2.0.0",
     "@github/alive-client": "^0.0.2",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
     "app-path": "^3.3.0",
     "byline": "^5.0.0",
     "chalk": "^2.3.0",

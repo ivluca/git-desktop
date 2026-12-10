@@ -6,8 +6,13 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
 
 ![Platform](https://img.shields.io/badge/Platform-Linux%20(Ubuntu%2FDebian)-E95420?logo=ubuntu&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2.0-24C8DB?logo=tauri&logoColor=white)
-![Package](https://img.shields.io/badge/Bundle-.deb%20(~4.9%20MiB)-blue)
+![Package](https://img.shields.io/badge/Bundle-.deb%20(~5.1%20MiB)-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
+
+<br />
+<br />
+
+![GitHub Desktop Preview](docs/images/preview.png)
 
 </div>
 
@@ -25,11 +30,16 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
   - Desktop notifications via `notify-send`.
   - Built-in **Check for Updates** in **Help -> About** querying `ivluca/git-desktop` GitHub Releases.
 
+### Integrated Terminal
+- **Built-in Multi-tab PTY Terminal**: Powered by Rust `portable-pty` and lazy-loaded `xterm.js` with truecolor (`xterm-256color`) support, ideal for running AI CLIs and Git commands directly inside the workspace.
+- **Quick Toggle & Persistence**: Open or hide from the top bar **Terminal** button or ``Ctrl+` `` / ``Ctrl+Shift+` ``; active sessions stay alive when hiding the panel or switching repositories, and automatically close their tab on `exit`.
+- **Configurable in Options**: Auto-detects installed system shells (`/etc/shells` + `$SHELL`, with custom path support) and cursor style/blink in **File -> Options -> Integrations**, with drag-to-resize and maximize controls.
+
 ### Markdown & Diff Experience
-- **Built-in Markdown Preview & Split View**: `Diff | Split | Preview` toggle on `.md` / `.markdown` files in both **Changes** and **History** views, supporting side-by-side diff + preview, GFM tables, task lists, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
+- **Built-in Markdown Preview & Split View**: `Diff | Split | Preview` toggle (or `Ctrl+Shift+V` shortcut) on `.md` / `.markdown` files in both **Changes** and **History** views, supporting side-by-side diff + preview, GFM tables, task lists, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
 - **File Filter & Tree View**: Filter changed files by name/extension and switch between flat **List** and collapsible folder **Tree** view in both **Changes** and **History**.
 - **Copy File Path**: One-click copy button next to the file path on `DiffHeader`.
-- **Custom Typography**: Dedicated **File -> Options -> Diff & Preview** tab to customize font family & font size for both Diff Code and Markdown Preview with live preview.
+- **Custom Typography**: Unified **File -> Options -> Fonts & Diff** tab to customize font family & font size for Diff Code, Markdown Preview, and Terminal with live preview.
 - **Clean Diff Header**: Diff display (`Unified` / `Split`) and `Hide whitespace changes` moved into **File -> Options -> Appearance**.
 - **Seasonal Effects**: Theme-aware, non-interactive canvas overlay (winter snowfall in December through February) configurable in **File -> Options -> Appearance -> Seasonal** (`Auto`, `On`, `Off`), pausing automatically when hidden or when reduced motion is enabled.
 - **WebKitGTK Polish**: Custom styling for inputs, dark-mode selects, checkboxes, scrollable dialogs at any window height, and floating toolbar dropdown menus.
@@ -37,7 +47,6 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
 ### Trimmed Bloat
 - Removed telemetry (`StatsStore`, Usage setting, and 4-hour stats/updater background timers).
 - Removed unused Electron/Windows assets (`logos/`, `windows-logo-64x64@2x.png`, `pretext-draft.md`, Windows OpenSSH check).
-- Disabled **Create New Repository** UI & `.gitignore` / license template bundles (`~1.37 MB` saved) for a focused existing-repo workflow.
 - Removed CI/Check Runs polling, Tutorial/Onboarding, Release Notes/Thank You popups, Emoji picker, and Co-authoring UI.
 
 ---
@@ -83,7 +92,7 @@ src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb
 3. **Install & launch**:
 
 ```sh
-sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.2.0_amd64.deb"
+sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.3.0_amd64.deb"
 github-desktop
 ```
 
