@@ -31,7 +31,8 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
 - **Copy File Path**: One-click copy button next to the file path on `DiffHeader`.
 - **Custom Typography**: Dedicated **File -> Options -> Diff & Preview** tab to customize font family & font size for both Diff Code and Markdown Preview with live preview.
 - **Clean Diff Header**: Diff display (`Unified` / `Split`) and `Hide whitespace changes` moved into **File -> Options -> Appearance**.
-- **WebKitGTK Polish**: Custom styling for inputs, selects, checkboxes, scrollable dialogs at any window height, and floating toolbar dropdown menus.
+- **Seasonal Effects**: Theme-aware, non-interactive canvas overlay (winter snowfall in December through February) configurable in **File -> Options -> Appearance -> Seasonal** (`Auto`, `On`, `Off`), pausing automatically when hidden or when reduced motion is enabled.
+- **WebKitGTK Polish**: Custom styling for inputs, dark-mode selects, checkboxes, scrollable dialogs at any window height, and floating toolbar dropdown menus.
 
 ### Trimmed Bloat
 - Removed telemetry (`StatsStore`, Usage setting, and 4-hour stats/updater background timers).
@@ -82,7 +83,7 @@ src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb
 3. **Install & launch**:
 
 ```sh
-sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.1.1_amd64.deb"
+sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.2.0_amd64.deb"
 github-desktop
 ```
 
