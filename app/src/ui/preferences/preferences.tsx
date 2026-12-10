@@ -14,7 +14,7 @@ import {
 } from '../../lib/git/config'
 import { getGlobalConfigPath } from '../../lib/git'
 import { lookupPreferredEmail } from '../../lib/email'
-import { Shell, getAvailableShells } from '../../lib/shells'
+import { Shell } from '../../lib/shells'
 import { getAvailableEditors } from '../../lib/editors/lookup'
 import {
   gitAuthorNameIsValid,
@@ -24,7 +24,7 @@ import { Appearance } from './appearance'
 import { DiffSettings } from './diff-settings'
 import { ApplicationTheme } from '../lib/application-theme'
 import { TitleBarStyle } from '../lib/title-bar-style'
-import { SeasonalSnowMode } from '../../lib/app-state'
+import { SeasonalSnowMode, TerminalCursorStyle } from '../../lib/app-state'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { Integrations } from './integrations'
 import {
@@ -92,6 +92,11 @@ interface IPreferencesProps {
   readonly previewFontFamily: string
   readonly previewFontSize: number
   readonly seasonalSnowMode: SeasonalSnowMode
+  readonly terminalShell: string
+  readonly terminalFontFamily: string
+  readonly terminalFontSize: number
+  readonly terminalCursorStyle: TerminalCursorStyle
+  readonly terminalCursorBlink: boolean
 }
 
 interface IPreferencesState {
@@ -122,7 +127,6 @@ interface IPreferencesState {
   readonly useCustomShell: boolean
   readonly customShell: ICustomIntegration
   readonly selectedExternalEditor: string | null
-  readonly availableShells: ReadonlyArray<Shell>
   readonly selectedShell: Shell
   readonly titleBarStyle: TitleBarStyle
   /**
@@ -151,6 +155,11 @@ interface IPreferencesState {
   readonly previewFontFamily: string
   readonly previewFontSize: number
   readonly seasonalSnowMode: SeasonalSnowMode
+  readonly terminalShell: string
+  readonly terminalFontFamily: string
+  readonly terminalFontSize: number
+  readonly terminalCursorStyle: TerminalCursorStyle
+  readonly terminalCursorBlink: boolean
 }
 
 /**
@@ -199,7 +208,6 @@ export class Preferences extends React.Component<
       confirmUndoCommit: false,
       uncommittedChangesStrategy: defaultUncommittedChangesStrategy,
       selectedExternalEditor: this.props.selectedExternalEditor,
-      availableShells: [],
       selectedShell: this.props.selectedShell,
       titleBarStyle: this.props.titleBarStyle,
       repositoryIndicatorsEnabled: this.props.repositoryIndicatorsEnabled,
@@ -216,6 +224,11 @@ export class Preferences extends React.Component<
       previewFontFamily: this.props.previewFontFamily,
       previewFontSize: this.props.previewFontSize,
       seasonalSnowMode: this.props.seasonalSnowMode,
+      terminalShell: this.props.terminalShell,
+      terminalFontFamily: this.props.terminalFontFamily,
+      terminalFontSize: this.props.terminalFontSize,
+      terminalCursorStyle: this.props.terminalCursorStyle,
+      terminalCursorBlink: this.props.terminalCursorBlink,
     }
   }
 
@@ -244,13 +257,9 @@ export class Preferences extends React.Component<
     committerName = committerName || ''
     committerEmail = committerEmail || ''
 
-    const [editors, shells] = await Promise.all([
-      getAvailableEditors(),
-      getAvailableShells(),
-    ])
+    const editors = await getAvailableEditors()
 
     const availableEditors = editors.map(e => e.editor) ?? null
-    const availableShells = shells.map(e => e.shell) ?? null
 
     const globalGitConfigPath = await getGlobalConfigPath()
 
@@ -275,7 +284,6 @@ export class Preferences extends React.Component<
       confirmForcePush: this.props.confirmForcePush,
       confirmUndoCommit: this.props.confirmUndoCommit,
       uncommittedChangesStrategy: this.props.uncommittedChangesStrategy,
-      availableShells,
       availableEditors,
       useCustomEditor: this.props.useCustomEditor,
       customEditor: this.props.customEditor ?? DefaultCustomIntegration,
@@ -330,7 +338,7 @@ export class Preferences extends React.Component<
             </span>
             <span id={this.getTabId(PreferencesTab.Diff)}>
               <Octicon className="icon" symbol={octicons.fileDiff} />
-              Diff &amp; Preview
+              Fonts &amp; Diff
             </span>
             <span id={this.getTabId(PreferencesTab.Notifications)}>
               <Octicon className="icon" symbol={octicons.bell} />
@@ -437,18 +445,17 @@ export class Preferences extends React.Component<
           <Integrations
             availableEditors={this.state.availableEditors}
             selectedExternalEditor={this.state.selectedExternalEditor}
-            onSelectedEditorChanged={this.onSelectedEditorChanged}
-            availableShells={this.state.availableShells}
-            selectedShell={this.state.selectedShell}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
-            useCustomShell={this.state.useCustomShell}
-            customShell={this.state.customShell}
-            onSelectedShellChanged={this.onSelectedShellChanged}
+            terminalShell={this.state.terminalShell}
+            terminalCursorStyle={this.state.terminalCursorStyle}
+            terminalCursorBlink={this.state.terminalCursorBlink}
+            onSelectedEditorChanged={this.onSelectedEditorChanged}
             onUseCustomEditorChanged={this.onUseCustomEditorChanged}
             onCustomEditorChanged={this.onCustomEditorChanged}
-            onUseCustomShellChanged={this.onUseCustomShellChanged}
-            onCustomShellChanged={this.onCustomShellChanged}
+            onTerminalShellChanged={this.onTerminalShellChanged}
+            onTerminalCursorStyleChanged={this.onTerminalCursorStyleChanged}
+            onTerminalCursorBlinkChanged={this.onTerminalCursorBlinkChanged}
           />
         )
         break
@@ -516,6 +523,10 @@ export class Preferences extends React.Component<
             onPreviewFontFamilyChanged={this.onPreviewFontFamilyChanged}
             previewFontSize={this.state.previewFontSize}
             onPreviewFontSizeChanged={this.onPreviewFontSizeChanged}
+            terminalFontFamily={this.state.terminalFontFamily}
+            onTerminalFontFamilyChanged={this.onTerminalFontFamilyChanged}
+            terminalFontSize={this.state.terminalFontSize}
+            onTerminalFontSizeChanged={this.onTerminalFontSizeChanged}
           />
         )
         break
@@ -765,6 +776,28 @@ export class Preferences extends React.Component<
     this.setState({ seasonalSnowMode })
   }
 
+  private onTerminalShellChanged = (terminalShell: string) => {
+    this.setState({ terminalShell })
+  }
+
+  private onTerminalFontFamilyChanged = (terminalFontFamily: string) => {
+    this.setState({ terminalFontFamily })
+  }
+
+  private onTerminalFontSizeChanged = (terminalFontSize: number) => {
+    this.setState({ terminalFontSize })
+  }
+
+  private onTerminalCursorStyleChanged = (
+    terminalCursorStyle: TerminalCursorStyle
+  ) => {
+    this.setState({ terminalCursorStyle })
+  }
+
+  private onTerminalCursorBlinkChanged = (terminalCursorBlink: boolean) => {
+    this.setState({ terminalCursorBlink })
+  }
+
   private renderFooter() {
     const hasDisabledError = this.state.disallowedCharactersMessage != null
 
@@ -929,6 +962,26 @@ export class Preferences extends React.Component<
 
     if (this.state.seasonalSnowMode !== this.props.seasonalSnowMode) {
       dispatcher.setSeasonalSnowMode(this.state.seasonalSnowMode)
+    }
+
+    if (this.state.terminalShell !== this.props.terminalShell) {
+      dispatcher.setTerminalShell(this.state.terminalShell)
+    }
+
+    if (this.state.terminalFontFamily !== this.props.terminalFontFamily) {
+      dispatcher.setTerminalFontFamily(this.state.terminalFontFamily)
+    }
+
+    if (this.state.terminalFontSize !== this.props.terminalFontSize) {
+      dispatcher.setTerminalFontSize(this.state.terminalFontSize)
+    }
+
+    if (this.state.terminalCursorStyle !== this.props.terminalCursorStyle) {
+      dispatcher.setTerminalCursorStyle(this.state.terminalCursorStyle)
+    }
+
+    if (this.state.terminalCursorBlink !== this.props.terminalCursorBlink) {
+      dispatcher.setTerminalCursorBlink(this.state.terminalCursorBlink)
     }
 
     if (

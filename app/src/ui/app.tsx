@@ -56,7 +56,8 @@ import {
   BranchDropdown,
   RevertProgress,
 } from './toolbar'
-import { iconForRepository, OcticonSymbol } from './octicons'
+import { TerminalPanel } from './terminal/terminal-panel'
+import { iconForRepository, Octicon, OcticonSymbol } from './octicons'
 import * as octicons from './octicons/octicons.generated'
 import {
   showCertificateTrustDialog,
@@ -243,6 +244,7 @@ export class App extends React.Component<IAppProps, IAppState> {
   private updateIntervalHandle?: number
 
   private repositoryViewRef = React.createRef<RepositoryView>()
+  private isTerminalOpen = false
 
   /**
    * Gets a value indicating whether or not we're currently showing a
@@ -1243,6 +1245,20 @@ export class App extends React.Component<IAppProps, IAppState> {
       return
     }
 
+    const isToggleModifier = __DARWIN__
+      ? event.metaKey && !event.ctrlKey
+      : event.ctrlKey && !event.metaKey
+    if (isToggleModifier && event.shiftKey && !event.altKey && event.code === 'Backquote') {
+      event.preventDefault()
+      this.onToggleTerminal()
+      return
+    }
+
+    const target = event.target as HTMLElement | null
+    if (target !== null && target.closest('.terminal-panel') !== null) {
+      return
+    }
+
     if (shouldRenderApplicationMenu()) {
       if (event.key === 'Shift' && event.altKey) {
         this.props.dispatcher.setAccessKeyHighlightState(false)
@@ -1578,6 +1594,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         windowZoomFactor={this.state.windowZoomFactor}
       >
         {this.renderAppMenuBar()}
+        {!inWelcomeFlow && this.renderTitlebarTerminalButton()}
       </TitleBar>
     )
   }
@@ -1752,6 +1769,11 @@ export class App extends React.Component<IAppProps, IAppState> {
             previewFontFamily={this.state.previewFontFamily}
             previewFontSize={this.state.previewFontSize}
             seasonalSnowMode={this.state.seasonalSnowMode}
+            terminalShell={this.state.terminalShell}
+            terminalFontFamily={this.state.terminalFontFamily}
+            terminalFontSize={this.state.terminalFontSize}
+            terminalCursorStyle={this.state.terminalCursorStyle}
+            terminalCursorBlink={this.state.terminalCursorBlink}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
             useCustomShell={this.state.useCustomShell}
@@ -2845,7 +2867,43 @@ export class App extends React.Component<IAppProps, IAppState> {
     })
   }
 
+  private onToggleTerminal = () => {
+    this.isTerminalOpen = !this.isTerminalOpen
+    this.forceUpdate()
+  }
+
+  private onCloseTerminal = () => {
+    if (this.isTerminalOpen) {
+      this.isTerminalOpen = false
+      this.forceUpdate()
+    }
+  }
+
+  private renderTitlebarTerminalButton() {
+    return (
+      <button
+        type="button"
+        className={`titlebar-terminal-button ${
+          this.isTerminalOpen ? 'active' : ''
+        }`}
+        aria-label="Toggle integrated terminal"
+        aria-pressed={this.isTerminalOpen}
+        onClick={this.onToggleTerminal}
+      >
+        <Octicon symbol={octicons.terminal} />
+        <span>Terminal</span>
+      </button>
+    )
+  }
+
   private renderApp() {
+    const repository = this.getRepository()
+    const repositoryPath =
+      repository !== null && !(repository instanceof CloningRepository)
+        ? repository.path
+        : null
+    const repositoryName = repository !== null ? repository.name : null
+
     return (
       <div
         id="desktop-app-contents"
@@ -2853,7 +2911,20 @@ export class App extends React.Component<IAppProps, IAppState> {
       >
         {this.renderToolbar()}
         {this.renderBanner()}
-        {this.renderRepository()}
+        <div className="desktop-workspace-body">
+          {this.renderRepository()}
+          <TerminalPanel
+            isOpen={this.isTerminalOpen}
+            repositoryPath={repositoryPath}
+            repositoryName={repositoryName}
+            shell={this.state.terminalShell}
+            fontFamily={this.state.terminalFontFamily}
+            fontSize={this.state.terminalFontSize}
+            cursorStyle={this.state.terminalCursorStyle}
+            cursorBlink={this.state.terminalCursorBlink}
+            onClose={this.onCloseTerminal}
+          />
+        </div>
         <React.Suspense fallback={null}>{this.renderPopups()}</React.Suspense>
         {this.renderDragElement()}
       </div>
@@ -2912,7 +2983,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       return
     }
 
-    this.props.dispatcher.openShell(repository.path)
+    this.onToggleTerminal()
   }
 
   private openFileInExternalEditor = (fullPath: string) => {

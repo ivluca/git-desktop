@@ -95,6 +95,7 @@ const config: webpack.Configuration = {
       'desktop-notifications$': shim('desktop-notifications.ts'),
       'source-map-support$': shim('stub.ts'),
       'fs-extra$': shim('fs.ts'),
+      'process/browser': require.resolve('process/browser'),
     },
     fallback: {
       
@@ -124,7 +125,7 @@ const config: webpack.Configuration = {
     new MiniCssExtractPlugin({ filename: 'renderer.css' }),
     new webpack.ProvidePlugin({
       Buffer: ['buffer', 'Buffer'],
-      process: 'process/browser',
+      process: require.resolve('process/browser'),
     }),
     new webpack.DefinePlugin(
       Object.assign({}, getReplacements(), {

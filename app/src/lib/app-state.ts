@@ -40,6 +40,7 @@ import { IStashEntry } from '../models/stash-entry'
 import { TutorialStep } from '../models/tutorial-step'
 
 export type SeasonalSnowMode = 'auto' | 'on' | 'off'
+export type TerminalCursorStyle = 'block' | 'underline' | 'bar'
 import { UncommittedChangesStrategy } from '../models/uncommitted-changes-strategy'
 import { DragElement } from '../models/drag-drop'
 import { ILastThankYou } from '../models/last-thank-you'
@@ -309,6 +310,21 @@ export interface IAppState {
 
   /** Seasonal snow overlay mode */
   readonly seasonalSnowMode: SeasonalSnowMode
+
+  /** Custom shell executable or name for integrated terminal (empty = $SHELL) */
+  readonly terminalShell: string
+
+  /** Custom font family for integrated terminal (empty string uses default) */
+  readonly terminalFontFamily: string
+
+  /** Custom font size (in px) for integrated terminal */
+  readonly terminalFontSize: number
+
+  /** Cursor style for integrated terminal */
+  readonly terminalCursorStyle: TerminalCursorStyle
+
+  /** Whether integrated terminal cursor blinks */
+  readonly terminalCursorBlink: boolean
 
   /** The selected title bar style for the application */
   readonly titleBarStyle: TitleBarStyle

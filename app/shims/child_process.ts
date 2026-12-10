@@ -1,3 +1,4 @@
+import { promisify } from 'util'
 import { RustProcess } from './proc'
 
 export type ChildProcess = RustProcess
@@ -48,12 +49,18 @@ export function exec(
 }
 
 // Node's execFile/exec resolve with { stdout, stderr } when promisified.
-const custom = Symbol.for('nodejs.util.promisify.custom')
+const customSymbols = [
+  Symbol.for('nodejs.util.promisify.custom'),
+  (promisify as any).custom,
+].filter(Boolean)
 for (const fn of [execFile, exec] as any[]) {
-  fn[custom] = (...args: any[]) =>
+  const promisified = (...args: any[]) =>
     new Promise((resolve, reject) =>
       (fn as any)(...args, (e: any, stdout: string, stderr: string) =>
         e ? reject(Object.assign(e, { stdout, stderr })) : resolve({ stdout, stderr })
       )
     )
+  for (const sym of customSymbols) {
+    fn[sym] = promisified
+  }
 }

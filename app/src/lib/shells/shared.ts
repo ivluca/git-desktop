@@ -79,9 +79,15 @@ export async function findShellOrDefault(shell: Shell): Promise<AnyFoundShell> {
   const found = available.find(s => s.shell === shell)
   if (found) {
     return found
-  } else {
-    return available.find(s => s.shell === Default)!
   }
+  const defaultFound = available.find(s => s.shell === Default)
+  if (defaultFound) {
+    return defaultFound
+  }
+  if (available.length > 0) {
+    return available[0]
+  }
+  throw new ShellError('No supported external terminal found on this system.')
 }
 
 /** Launch the given shell at the path. */

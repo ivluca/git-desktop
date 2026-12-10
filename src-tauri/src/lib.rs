@@ -2,6 +2,7 @@ mod git;
 mod init;
 mod ipc;
 mod keychain;
+mod terminal;
 
 use std::sync::Arc;
 use tauri::{Emitter, Manager, WindowEvent};
@@ -40,6 +41,7 @@ pub fn run() {
         .on_window_event(move |window, event| match event {
             WindowEvent::CloseRequested { .. } => {
                 let _ = window.app_handle().save_window_state(ws_flags);
+                window.app_handle().state::<Arc<terminal::PtyManager>>().kill_all();
             }
             WindowEvent::Focused(focused) => {
                 let ch = if *focused { "ipc:focus" } else { "ipc:blur" };
@@ -67,6 +69,7 @@ pub fn run() {
             Ok(())
         })
         .manage(Arc::new(git::GitProcs::default()))
+        .manage(Arc::new(terminal::PtyManager::default()))
         .invoke_handler(tauri::generate_handler![
             init::get_init,
             git::git_exec,
@@ -88,6 +91,11 @@ pub fn run() {
             ipc::fs_remove,
             ipc::fs_readdir,
             ipc::fs_stat,
+            terminal::pty_spawn,
+            terminal::pty_write,
+            terminal::pty_resize,
+            terminal::pty_kill,
+            terminal::pty_available_shells,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GitHub Desktop");

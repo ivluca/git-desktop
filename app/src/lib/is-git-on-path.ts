@@ -19,7 +19,12 @@ export const findGitOnPath = () =>
   // `which` (i.e. on macOS and Linux) will print the path and return 0
   // when the executable is found under PATH, or return 1 if it cannot be found
   findOnPath('git')
-    .then(({ stdout }) => stdout.split(/\r?\n/, 1)[0])
+    .then(result => {
+      const stdout =
+        typeof result === 'string' ? result : result?.stdout ?? ''
+      const firstLine = stdout.split(/\r?\n/, 1)[0].trim()
+      return firstLine.length > 0 ? firstLine : undefined
+    })
     .catch(err => {
       log.warn(`Failed trying to find Git on PATH`, err)
       return undefined
