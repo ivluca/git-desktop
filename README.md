@@ -92,7 +92,7 @@ src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb
 3. **Install & launch**:
 
 ```sh
-sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.3.0_amd64.deb"
+sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.4.0_amd64.deb"
 github-desktop
 ```
 
