@@ -8,6 +8,7 @@ import {
   FoldoutType,
   SelectionType,
   HistoryTabMode,
+  ChangesSelectionKind,
 } from '../lib/app-state'
 import { Dispatcher } from './dispatcher'
 import { AppStore, GitHubUserStore, IssuesStore } from '../lib/stores'
@@ -38,6 +39,11 @@ import { PreferencesTab } from '../models/preferences'
 import { findItemByAccessKey, itemIsSelectable } from '../models/app-menu'
 import { Account } from '../models/account'
 import { TipState } from '../models/tip'
+import {
+  AppFileStatusKind,
+  WorkingDirectoryFileChange,
+} from '../models/status'
+import { DiffSelectionType } from '../models/diff'
 import { CloneRepositoryTab } from '../models/clone-repository-tab'
 import { CloningRepository } from '../models/cloning-repository'
 
@@ -52,12 +58,13 @@ import {
   Toolbar,
   ToolbarDropdown,
   DropdownState,
-  PushPullButton,
+  ActionToolbar,
+  IActionToolbarRepositoryProps,
   BranchDropdown,
   RevertProgress,
 } from './toolbar'
 import { TerminalPanel } from './terminal/terminal-panel'
-import { iconForRepository, Octicon, OcticonSymbol } from './octicons'
+import { iconForRepository, OcticonSymbol } from './octicons'
 import * as octicons from './octicons/octicons.generated'
 import {
   showCertificateTrustDialog,
@@ -1596,7 +1603,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       >
         {this.renderAppMenuBar()}
         <div className="titlebar-drag-spacer" data-tauri-drag-region={true} />
-        {!inWelcomeFlow && this.renderTitlebarTerminalButton()}
       </TitleBar>
     )
   }
@@ -2881,23 +2887,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
   }
 
-  private renderTitlebarTerminalButton() {
-    return (
-      <button
-        type="button"
-        className={`titlebar-terminal-button ${
-          this.isTerminalOpen ? 'active' : ''
-        }`}
-        aria-label="Toggle integrated terminal"
-        aria-pressed={this.isTerminalOpen}
-        onClick={this.onToggleTerminal}
-      >
-        <Octicon symbol={octicons.terminal} />
-        <span>Terminal</span>
-      </button>
-    )
-  }
-
   private renderApp() {
     const repository = this.getRepository()
     const repositoryPath =
@@ -3142,81 +3131,102 @@ export class App extends React.Component<IAppProps, IAppState> {
     showContextualMenu(items)
   }
 
-  private renderPushPullToolbarButton() {
+  private renderActionToolbar() {
     const selection = this.state.selectedState
-    if (!selection || selection.type !== SelectionType.Repository) {
-      return null
-    }
+    let repositoryProps: IActionToolbarRepositoryProps | null = null
+    let revertProgressElement: JSX.Element | null = null
 
-    const state = selection.state
-    const revertProgress = state.revertProgress
-    if (revertProgress) {
-      return (
-        <RevertProgress
-          progress={revertProgress}
-          width={this.state.pushPullButtonWidth}
-          dispatcher={this.props.dispatcher}
-        />
+    if (selection && selection.type === SelectionType.Repository) {
+      const state = selection.state
+      if (state.revertProgress) {
+        revertProgressElement = (
+          <RevertProgress
+            progress={state.revertProgress}
+            width={this.state.pushPullButtonWidth}
+            dispatcher={this.props.dispatcher}
+          />
+        )
+      }
+
+      let remoteName = state.remote ? state.remote.name : null
+      const {
+        conflictState,
+        workingDirectory,
+        selection: changesSelection,
+        stashEntryCount,
+        stashEntries,
+        isStashingOrPopping,
+      } = state.changesState
+      const includedFiles = workingDirectory.files.filter(
+        f => f.selection.getSelectionType() !== DiffSelectionType.None
       )
-    }
+      const highlightedFiles: Array<WorkingDirectoryFileChange> = []
+      if (changesSelection.kind === ChangesSelectionKind.WorkingDirectory) {
+        for (const fileId of changesSelection.selectedFileIDs) {
+          const matched = workingDirectory.findFileWithID(fileId)
+          if (matched !== null) {
+            highlightedFiles.push(matched)
+          }
+        }
+      }
+      const hasConflictedFiles = workingDirectory.files.some(
+        f => f.status.kind === AppFileStatusKind.Conflicted
+      )
+      const rebaseInProgress =
+        conflictState !== null && conflictState.kind === 'rebase'
+      const { aheadBehind, branchesState } = state
+      const { pullWithRebase, tip } = branchesState
 
-    let remoteName = state.remote ? state.remote.name : null
-    const progress = state.pushPullFetchProgress
+      if (
+        tip.kind === TipState.Valid &&
+        tip.branch.upstreamRemoteName !== null
+      ) {
+        remoteName = tip.branch.upstreamRemoteName
 
-    const { conflictState } = state.changesState
+        if (tip.branch.upstreamWithoutRemote !== tip.branch.name) {
+          remoteName = tip.branch.upstream
+        }
+      }
 
-    const rebaseInProgress =
-      conflictState !== null && conflictState.kind === 'rebase'
+      const forcePushBranchState = getCurrentBranchForcePushState(
+        branchesState,
+        aheadBehind
+      )
 
-    const { aheadBehind, branchesState } = state
-    const { pullWithRebase, tip } = branchesState
-
-    if (tip.kind === TipState.Valid && tip.branch.upstreamRemoteName !== null) {
-      remoteName = tip.branch.upstreamRemoteName
-
-      if (tip.branch.upstreamWithoutRemote !== tip.branch.name) {
-        remoteName = tip.branch.upstream
+      repositoryProps = {
+        repository: selection.repository,
+        remoteName,
+        aheadBehind,
+        numTagsToPush: state.tagsToPush !== null ? state.tagsToPush.length : 0,
+        lastFetched: state.lastFetched,
+        networkActionInProgress: state.isPushPullFetchInProgress,
+        progress: state.pushPullFetchProgress,
+        tipState: tip.kind,
+        pullWithRebase,
+        rebaseInProgress,
+        forcePushBranchState,
+        askForConfirmationOnForcePush: this.state.askForConfirmationOnForcePush,
+        workingDirectoryFiles: workingDirectory.files,
+        includedFiles,
+        highlightedFiles,
+        stashEntryCount,
+        stashEntries,
+        isStashingOrPopping,
+        isCommitting: state.isCommitting,
+        hasConflicts: conflictState !== null || hasConflictedFiles,
       }
     }
 
-    const currentFoldout = this.state.currentFoldout
-
-    const isDropdownOpen =
-      currentFoldout !== null && currentFoldout.type === FoldoutType.PushPull
-
-    const forcePushBranchState = getCurrentBranchForcePushState(
-      branchesState,
-      aheadBehind
-    )
-
-    /** The dropdown focus trap will stop focus event propagation we made need
-     * in some of our dialogs (noticed with Lists). Disabled this when dialogs
-     * are open */
-    const enableFocusTrap = this.state.currentPopup === null
-
     return (
-      <PushPullButton
-        dispatcher={this.props.dispatcher}
-        repository={selection.repository}
-        aheadBehind={state.aheadBehind}
-        numTagsToPush={state.tagsToPush !== null ? state.tagsToPush.length : 0}
-        remoteName={remoteName}
-        lastFetched={state.lastFetched}
-        networkActionInProgress={state.isPushPullFetchInProgress}
-        progress={progress}
-        tipState={tip.kind}
-        pullWithRebase={pullWithRebase}
-        rebaseInProgress={rebaseInProgress}
-        forcePushBranchState={forcePushBranchState}
-        shouldNudge={
-          this.state.currentOnboardingTutorialStep === TutorialStep.PushBranch
-        }
-        isDropdownOpen={isDropdownOpen}
-        askForConfirmationOnForcePush={this.state.askForConfirmationOnForcePush}
-        onDropdownStateChanged={this.onPushPullDropdownStateChanged}
-        enableFocusTrap={enableFocusTrap}
-        pushPullButtonWidth={this.state.pushPullButtonWidth}
-      />
+      <>
+        {revertProgressElement}
+        <ActionToolbar
+          dispatcher={this.props.dispatcher}
+          repositoryProps={repositoryProps}
+          isTerminalOpen={this.isTerminalOpen}
+          onToggleTerminal={this.onToggleTerminal}
+        />
+      </>
     )
   }
 
@@ -3277,14 +3287,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     branch: Branch
   ) => {
     this.props.dispatcher.openCreatePullRequestInBrowser(repository, branch)
-  }
-
-  private onPushPullDropdownStateChanged = (newState: DropdownState) => {
-    if (newState === 'open') {
-      this.props.dispatcher.showFoldout({ type: FoldoutType.PushPull })
-    } else {
-      this.props.dispatcher.closeFoldout(FoldoutType.PushPull)
-    }
   }
 
   private onBranchDropdownStateChanged = (newState: DropdownState) => {
@@ -3434,14 +3436,13 @@ export class App extends React.Component<IAppProps, IAppState> {
           {this.renderRepositoryToolbarButton()}
         </div>
         {this.renderBranchToolbarButton()}
-        {this.renderPushPullToolbarButton()}
+        {!this.state.showWelcomeFlow && this.renderActionToolbar()}
         {isNativeLinux && (
           <div className="toolbar-drag-spacer" data-tauri-drag-region={true} />
         )}
-        {isNativeLinux && (
+        {isNativeLinux && this.state.windowState !== 'full-screen' && (
           <div className="toolbar-native-actions">
-            {!this.state.showWelcomeFlow && this.renderTitlebarTerminalButton()}
-            {this.state.windowState !== 'full-screen' && <WindowControls />}
+            <WindowControls />
           </div>
         )}
       </Toolbar>

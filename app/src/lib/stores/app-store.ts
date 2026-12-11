@@ -256,6 +256,9 @@ import {
   popStashEntry,
   dropDesktopStashEntry,
   moveStashEntry,
+  pushGitStash,
+  popGitStashBySha,
+  dropGitStashBySha,
 } from '../git/stash'
 import {
   UncommittedChangesStrategy,
@@ -1219,6 +1222,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
         showCoAuthoredBy: gitStore.showCoAuthoredBy,
         coAuthors: gitStore.coAuthors,
         stashEntry,
+        stashEntryCount: gitStore.stashEntryCount,
+        stashEntries: gitStore.allStashEntries,
       }
     })
 
@@ -2653,7 +2658,10 @@ export class AppStore extends TypedBaseStore<IAppState> {
     clearPartialState: boolean = false
   ): Promise<IStatusResult | null> {
     const gitStore = this.gitStoreCache.get(repository)
-    const status = await gitStore.loadStatus()
+    const [status] = await Promise.all([
+      gitStore.loadStatus(),
+      gitStore.loadStashEntries(),
+    ])
 
     if (status === null) {
       return null
@@ -2675,6 +2683,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     if (this.selectedRepository === repository) {
       this._triggerConflictsFlow(repository, status)
+      if (!status.doConflictedFilesExist) {
+        this._clearBanner(BannerType.StashConflictsFound)
+      }
     }
 
     this.emitUpdate()
@@ -6998,6 +7009,143 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     this.statsStore.increment('stashRestoreCount')
     await this._refreshRepository(repository)
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _stashWorkingDirectoryChanges(
+    repository: Repository,
+    files?: ReadonlyArray<WorkingDirectoryFileChange>
+  ): Promise<void> {
+    const currentState = this.repositoryStateCache.get(repository)
+    const allWorkingFiles = currentState.changesState.workingDirectory.files
+    if (
+      currentState.changesState.isStashingOrPopping ||
+      allWorkingFiles.length === 0 ||
+      (files !== undefined && files.length === 0)
+    ) {
+      return
+    }
+
+    const subsetFiles =
+      files !== undefined && files.length < allWorkingFiles.length
+        ? files
+        : undefined
+
+    const gitStore = this.gitStoreCache.get(repository)
+    this.repositoryStateCache.updateChangesState(repository, () => ({
+      isStashingOrPopping: true,
+    }))
+    this.emitUpdate()
+
+    try {
+      const created = await gitStore.performFailableOperation(() =>
+        pushGitStash(repository, subsetFiles)
+      )
+      if (created) {
+        this.statsStore.increment('stashCreatedOnCurrentBranchCount')
+      }
+      await this._refreshRepository(repository)
+    } finally {
+      this.repositoryStateCache.updateChangesState(repository, () => ({
+        isStashingOrPopping: false,
+      }))
+      this.emitUpdate()
+    }
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _popLatestStash(repository: Repository): Promise<void> {
+    return this._popStashBySha(repository)
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _popStashBySha(
+    repository: Repository,
+    stashSha?: string
+  ): Promise<void> {
+    const currentState = this.repositoryStateCache.get(repository)
+    if (
+      currentState.changesState.isStashingOrPopping ||
+      currentState.changesState.stashEntryCount <= 0
+    ) {
+      return
+    }
+
+    const gitStore = this.gitStoreCache.get(repository)
+    this.repositoryStateCache.updateChangesState(repository, () => ({
+      isStashingOrPopping: true,
+    }))
+    this.emitUpdate()
+
+    try {
+      const popResult = await gitStore.performFailableOperation(() =>
+        popGitStashBySha(repository, stashSha)
+      )
+      if (popResult === undefined) {
+        return
+      }
+
+      this.statsStore.increment('stashRestoreCount')
+      await this._changeRepositorySection(
+        repository,
+        RepositorySectionTab.Changes,
+        true
+      )
+      await this._refreshRepository(repository)
+
+      const updatedFiles =
+        this.repositoryStateCache.get(repository).changesState.workingDirectory
+          .files
+      const conflictedFiles = updatedFiles.filter(
+        f => f.status.kind === AppFileStatusKind.Conflicted
+      )
+
+      if (popResult.hasConflicts || conflictedFiles.length > 0) {
+        if (conflictedFiles.length > 0) {
+          this._selectWorkingDirectoryFiles(repository, [conflictedFiles[0]])
+        }
+        this._setBanner({
+          type: BannerType.StashConflictsFound,
+          stashName: popResult.stashName,
+          conflictedCount: conflictedFiles.length,
+        })
+      }
+    } finally {
+      this.repositoryStateCache.updateChangesState(repository, () => ({
+        isStashingOrPopping: false,
+      }))
+      this.emitUpdate()
+    }
+  }
+
+  /** This shouldn't be called directly. See `Dispatcher`. */
+  public async _dropStashBySha(
+    repository: Repository,
+    stashSha: string
+  ): Promise<void> {
+    const currentState = this.repositoryStateCache.get(repository)
+    if (currentState.changesState.isStashingOrPopping) {
+      return
+    }
+
+    const gitStore = this.gitStoreCache.get(repository)
+    this.repositoryStateCache.updateChangesState(repository, () => ({
+      isStashingOrPopping: true,
+    }))
+    this.emitUpdate()
+
+    try {
+      await gitStore.performFailableOperation(() =>
+        dropGitStashBySha(repository, stashSha)
+      )
+      this.statsStore.increment('stashDiscardCount')
+      await gitStore.loadStashEntries()
+    } finally {
+      this.repositoryStateCache.updateChangesState(repository, () => ({
+        isStashingOrPopping: false,
+      }))
+      this.emitUpdate()
+    }
   }
 
   /** This shouldn't be called directly. See `Dispatcher`. */

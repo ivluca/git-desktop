@@ -91,7 +91,11 @@ import { formatCommitMessage } from '../format-commit-message'
 import { GitAuthor } from '../../models/git-author'
 import { BaseStore } from './base-store'
 import { getStashes, getStashedFiles } from '../git/stash'
-import { IStashEntry, StashedChangesLoadStates } from '../../models/stash-entry'
+import {
+  IStashEntry,
+  IGitStashItem,
+  StashedChangesLoadStates,
+} from '../../models/stash-entry'
 import { PullRequest } from '../../models/pull-request'
 import { StatsStore } from '../stats'
 import { getTagsToPush, storeTagsToPush } from './helpers/tags-to-push-storage'
@@ -155,6 +159,8 @@ export class GitStore extends BaseStore {
   private _lastFetched: Date | null = null
 
   private _desktopStashEntries = new Map<string, IStashEntry>()
+
+  private _allStashEntries: ReadonlyArray<IGitStashItem> = []
 
   private _stashEntryCount = 0
 
@@ -1187,6 +1193,7 @@ export class GitStore extends BaseStore {
     }
 
     this._desktopStashEntries = map
+    this._allStashEntries = stash.allEntries
     this._stashEntryCount = stash.stashEntryCount
     this.emitUpdate()
 
@@ -1210,6 +1217,11 @@ export class GitStore extends BaseStore {
   /** The total number of stash entries */
   public get stashEntryCount(): number {
     return this._stashEntryCount
+  }
+
+  /** All stash entries (CLI and Desktop) in LIFO order */
+  public get allStashEntries(): ReadonlyArray<IGitStashItem> {
+    return this._allStashEntries
   }
 
   /** The number of stash entries created by Desktop */

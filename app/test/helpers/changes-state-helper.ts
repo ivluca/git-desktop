@@ -20,6 +20,9 @@ export function createState<K extends keyof IChangesState>(
     coAuthors: [],
     conflictState: null,
     stashEntry: null,
+    stashEntryCount: 0,
+    stashEntries: [],
+    isStashingOrPopping: false,
     currentBranchProtected: false,
     currentRepoRulesInfo: new RepoRulesInfo(),
   }

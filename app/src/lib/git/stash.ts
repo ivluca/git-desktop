@@ -3,12 +3,15 @@ import { git, GitError } from './core'
 import { Repository } from '../../models/repository'
 import {
   IStashEntry,
+  IGitStashItem,
+  IPopGitStashResult,
   StashedChangesLoadStates,
   StashedFileChanges,
 } from '../../models/stash-entry'
 import {
   WorkingDirectoryFileChange,
   CommittedFileChange,
+  AppFileStatusKind,
 } from '../../models/status'
 import { parseRawLogWithNumstat } from './log'
 import { stageFiles } from './update-index'
@@ -29,11 +32,48 @@ type StashResult = {
   /** The stash entries created by Desktop */
   readonly desktopEntries: ReadonlyArray<IStashEntry>
 
+  /** All stash entries in LIFO order (both CLI and Desktop) */
+  readonly allEntries: ReadonlyArray<IGitStashItem>
+
   /**
    * The total amount of stash entries,
    * i.e. stash entries created both by Desktop and outside of Desktop
    */
   readonly stashEntryCount: number
+}
+
+function parseStashSubject(message: string): {
+  readonly branchName: string | null
+  readonly summary: string
+} {
+  const desktopBranch = extractBranchFromMessage(message)
+  if (desktopBranch !== null) {
+    return {
+      branchName: desktopBranch,
+      summary: `Stashed changes on ${desktopBranch}`,
+    }
+  }
+
+  const customOnMatch = /^On ([^:]+):\s*(.+)$/.exec(message)
+  if (customOnMatch !== null) {
+    return {
+      branchName: customOnMatch[1],
+      summary: customOnMatch[2].trim(),
+    }
+  }
+
+  const wipOnMatch = /^WIP on ([^:]+):\s*(.+)$/.exec(message)
+  if (wipOnMatch !== null) {
+    return {
+      branchName: wipOnMatch[1],
+      summary: `WIP: ${wipOnMatch[2].trim()}`,
+    }
+  }
+
+  return {
+    branchName: null,
+    summary: message.trim() || 'Stashed changes',
+  }
 }
 
 /**
@@ -60,15 +100,25 @@ export async function getStashes(repository: Repository): Promise<StashResult> {
   // There's no refs/stashes reflog in the repository or it's not
   // even a repository. In either case we don't care
   if (result.exitCode === 128) {
-    return { desktopEntries: [], stashEntryCount: 0 }
+    return { desktopEntries: [], allEntries: [], stashEntryCount: 0 }
   }
 
   const desktopEntries: Array<IStashEntry> = []
+  const allEntries: Array<IGitStashItem> = []
   const files: StashedFileChanges = { kind: StashedChangesLoadStates.NotLoaded }
 
   const entries = parse(result.stdout)
 
   for (const { name, message, stashSha, tree, parents } of entries) {
+    const parsedSubject = parseStashSubject(message)
+    allEntries.push({
+      name,
+      shortName: name.replace(/^refs\//, ''),
+      stashSha,
+      branchName: parsedSubject.branchName,
+      summary: parsedSubject.summary,
+    })
+
     const branchName = extractBranchFromMessage(message)
 
     if (branchName !== null) {
@@ -83,7 +133,7 @@ export async function getStashes(repository: Repository): Promise<StashResult> {
     }
   }
 
-  return { desktopEntries, stashEntryCount: entries.length - 1 }
+  return { desktopEntries, allEntries, stashEntryCount: entries.length }
 }
 
 /**
@@ -277,4 +327,152 @@ export async function getStashedFiles(
   const { stdout } = await git(args, repository.path, 'getStashedFiles')
 
   return parseRawLogWithNumstat(stdout, stashSha, `${stashSha}^`).files
+}
+
+function getBaseFileName(filePath: string): string {
+  const parts = filePath.split('/')
+  return parts[parts.length - 1] || filePath
+}
+
+function formatSelectedFilesStashMessage(
+  files: ReadonlyArray<WorkingDirectoryFileChange>
+): string {
+  if (files.length === 1) {
+    return `1 file: ${files[0].path}`
+  }
+
+  const firstTwo = files
+    .slice(0, 2)
+    .map(f => getBaseFileName(f.path))
+    .join(', ')
+
+  if (files.length === 2) {
+    return `2 files: ${firstTwo}`
+  }
+
+  return `${files.length} files: ${firstTwo} (+${files.length - 2} more)`
+}
+
+/**
+ * Pushes all current working directory changes or a selected subset of files
+ * (including untracked files) onto the standard Git stash stack without
+ * overwriting previous stash entries.
+ */
+export async function pushGitStash(
+  repository: Repository,
+  files?: ReadonlyArray<WorkingDirectoryFileChange>
+): Promise<boolean> {
+  let args: string[]
+
+  if (files !== undefined && files.length > 0) {
+    const pathSet = new Set<string>()
+    for (const file of files) {
+      pathSet.add(file.path)
+      if (
+        file.status.kind === AppFileStatusKind.Renamed ||
+        file.status.kind === AppFileStatusKind.Copied
+      ) {
+        pathSet.add(file.status.oldPath)
+      }
+    }
+
+    const message = formatSelectedFilesStashMessage(files)
+    args = ['stash', 'push', '-u', '-m', message, '--', ...Array.from(pathSet)]
+  } else {
+    args = ['stash', 'push', '-u']
+  }
+
+  const result = await git(args, repository.path, 'pushGitStash', {
+    successExitCodes: new Set<number>([0, 1]),
+  })
+
+  if (result.exitCode === 1 && /^error: /m.test(result.stderr)) {
+    throw new GitError(result, args)
+  }
+
+  if (result.stdout.includes('No local changes to save')) {
+    return false
+  }
+
+  return true
+}
+
+/**
+ * Pops a specific stash entry matched by `stashSha` (or the latest `stash@{0}`
+ * when `stashSha` is omitted), detecting both pre-merge overwrite errors and
+ * content merge conflicts.
+ */
+export async function popGitStashBySha(
+  repository: Repository,
+  stashSha?: string
+): Promise<IPopGitStashResult> {
+  const { allEntries } = await getStashes(repository)
+  if (allEntries.length === 0) {
+    return { hasConflicts: false, stashName: 'stash@{0}' }
+  }
+
+  const target =
+    stashSha !== undefined
+      ? allEntries.find(e => e.stashSha === stashSha) ?? null
+      : allEntries[0]
+
+  if (target === null) {
+    return { hasConflicts: false, stashName: 'stash@{0}' }
+  }
+
+  const args = ['stash', 'pop', target.name]
+  const result = await git(args, repository.path, 'popGitStashBySha', {
+    expectedErrors: new Set<DugiteError>([DugiteError.MergeConflicts]),
+    successExitCodes: new Set<number>([0, 1]),
+  })
+
+  if (result.exitCode === 1) {
+    const combinedOutput = `${result.stderr}\n${result.stdout}`.trim()
+    const hasMergeConflict =
+      /^CONFLICT \(/m.test(result.stdout) ||
+      result.stdout.includes('Merge conflict in')
+
+    if (!hasMergeConflict) {
+      const errorResult =
+        result.stderr.trim().length > 0
+          ? result
+          : { ...result, stderr: combinedOutput }
+      throw new GitError(errorResult, args)
+    }
+
+    return {
+      hasConflicts: true,
+      stashName: target.shortName,
+    }
+  }
+
+  return {
+    hasConflicts: false,
+    stashName: target.shortName,
+  }
+}
+
+/**
+ * Pops the latest entry (`stash@{0}`) from the standard Git stash stack.
+ */
+export async function popLatestGitStash(
+  repository: Repository
+): Promise<IPopGitStashResult> {
+  return popGitStashBySha(repository)
+}
+
+/**
+ * Drops a specific stash entry matched by `stashSha` from `refs/stash`.
+ */
+export async function dropGitStashBySha(
+  repository: Repository,
+  stashSha: string
+): Promise<void> {
+  const { allEntries } = await getStashes(repository)
+  const target = allEntries.find(e => e.stashSha === stashSha)
+  if (target === undefined) {
+    return
+  }
+
+  await git(['stash', 'drop', target.name], repository.path, 'dropGitStashBySha')
 }

@@ -36,7 +36,7 @@ import { TitleBarStyle } from '../ui/lib/title-bar-style'
 import { IAccountRepositories } from './stores/api-repositories-store'
 import { ManualConflictResolution } from '../models/manual-conflict-resolution'
 import { Banner } from '../models/banner'
-import { IStashEntry } from '../models/stash-entry'
+import { IStashEntry, IGitStashItem } from '../models/stash-entry'
 import { TutorialStep } from '../models/tutorial-step'
 
 export type SeasonalSnowMode = 'auto' | 'on' | 'off'
@@ -775,6 +775,15 @@ export interface IChangesState {
    * if no stash exists for the current branch.
    */
   readonly stashEntry: IStashEntry | null
+
+  /** Total number of Git stash entries (CLI and Desktop) in `refs/stash`. */
+  readonly stashEntryCount: number
+
+  /** All Git stash entries (CLI and Desktop) in LIFO order. */
+  readonly stashEntries: ReadonlyArray<IGitStashItem>
+
+  /** Whether a toolbar stash push or pop operation is currently running. */
+  readonly isStashingOrPopping: boolean
 
   /**
    * The current selection state in the Changes view. Can be either

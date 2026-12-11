@@ -16,6 +16,7 @@ export enum BannerType {
   SuccessfulSquash = 'SuccessfulSquash',
   SuccessfulReorder = 'SuccessfulReorder',
   ConflictsFound = 'ConflictsFound',
+  StashConflictsFound = 'StashConflictsFound',
   OSVersionNoLongerSupported = 'OSVersionNoLongerSupported',
   AccessibilitySettingsBanner = 'AccessibilitySettingsBanner',
 }
@@ -121,6 +122,11 @@ export type Banner =
       readonly operationDescription: string | JSX.Element
       /** callback to run when user clicks on link in banner text */
       readonly onOpenConflictsDialog: () => void
+    }
+  | {
+      readonly type: BannerType.StashConflictsFound
+      readonly stashName: string
+      readonly conflictedCount: number
     }
   | { readonly type: BannerType.OSVersionNoLongerSupported }
   | {

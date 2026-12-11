@@ -2676,6 +2676,29 @@ export class Dispatcher {
     return this.appStore._popStashEntry(repository, stashEntry)
   }
 
+  /** Push all or selected working directory changes onto the standard Git stash stack */
+  public stashWorkingDirectoryChanges(
+    repository: Repository,
+    files?: ReadonlyArray<WorkingDirectoryFileChange>
+  ) {
+    return this.appStore._stashWorkingDirectoryChanges(repository, files)
+  }
+
+  /** Pop the latest entry (`stash@{0}`) from the standard Git stash stack */
+  public popLatestStash(repository: Repository) {
+    return this.appStore._popLatestStash(repository)
+  }
+
+  /** Pop a specific stash entry identified by its commit SHA */
+  public popStashBySha(repository: Repository, stashSha: string) {
+    return this.appStore._popStashBySha(repository, stashSha)
+  }
+
+  /** Drop a specific stash entry identified by its commit SHA */
+  public dropStashBySha(repository: Repository, stashSha: string) {
+    return this.appStore._dropStashBySha(repository, stashSha)
+  }
+
   /**
    * Set the width of the commit summary column in the
    * history view to the given value.

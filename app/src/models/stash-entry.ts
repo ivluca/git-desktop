@@ -42,3 +42,22 @@ export type StashedFileChanges =
     }
 
 export type StashCallback = (stashEntry: IStashEntry) => Promise<void>
+
+/** Lightweight summary item for any Git stash entry (CLI or Desktop). */
+export interface IGitStashItem {
+  /** Reflog selector e.g. `refs/stash@{0}` */
+  readonly name: string
+  /** Short display label e.g. `stash@{0}` */
+  readonly shortName: string
+  /** Commit SHA of the stash entry */
+  readonly stashSha: string
+  /** Branch name extracted from the stash subject, if present */
+  readonly branchName: string | null
+  /** Human-readable summary message */
+  readonly summary: string
+}
+
+export interface IPopGitStashResult {
+  readonly hasConflicts: boolean
+  readonly stashName: string
+}

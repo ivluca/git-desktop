@@ -18,6 +18,7 @@ import { OpenThankYouCard } from './open-thank-you-card'
 import { SuccessfulSquash } from './successful-squash'
 import { SuccessBanner } from './success-banner'
 import { ConflictsFoundBanner } from './conflicts-found-banner'
+import { StashConflictsBanner } from './stash-conflicts-banner'
 import { OSVersionNoLongerSupportedBanner } from './os-version-no-longer-supported-banner'
 import { AccessibilitySettingsBanner } from './accessibilty-settings-banner'
 
@@ -169,6 +170,15 @@ export function renderBanner(
           onDismissed={onDismissed}
           key={'conflicts-found'}
         ></ConflictsFoundBanner>
+      )
+    case BannerType.StashConflictsFound:
+      return (
+        <StashConflictsBanner
+          stashName={banner.stashName}
+          conflictedCount={banner.conflictedCount}
+          onDismissed={onDismissed}
+          key={'stash-conflicts-found'}
+        />
       )
     case BannerType.OSVersionNoLongerSupported:
       return <OSVersionNoLongerSupportedBanner onDismissed={onDismissed} />
