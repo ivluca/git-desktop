@@ -22,7 +22,6 @@ import {
   MultiCommitOperationConflictState,
   IMultiCommitOperationState,
   SeasonalSnowMode,
-  TerminalCursorStyle,
 } from '../../lib/app-state'
 import { assertNever, fatalError } from '../../lib/fatal-error'
 import {
@@ -2474,26 +2473,6 @@ export class Dispatcher {
 
   public setSeasonalSnowMode(mode: SeasonalSnowMode) {
     return this.appStore._setSeasonalSnowMode(mode)
-  }
-
-  public setTerminalShell(shell: string) {
-    return this.appStore._setTerminalShell(shell)
-  }
-
-  public setTerminalFontFamily(fontFamily: string) {
-    return this.appStore._setTerminalFontFamily(fontFamily)
-  }
-
-  public setTerminalFontSize(fontSize: number) {
-    return this.appStore._setTerminalFontSize(fontSize)
-  }
-
-  public setTerminalCursorStyle(style: TerminalCursorStyle) {
-    return this.appStore._setTerminalCursorStyle(style)
-  }
-
-  public setTerminalCursorBlink(blink: boolean) {
-    return this.appStore._setTerminalCursorBlink(blink)
   }
   /*
    * Set the title bar style for the application

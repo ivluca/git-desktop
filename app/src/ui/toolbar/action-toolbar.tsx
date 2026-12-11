@@ -8,8 +8,6 @@ import { TipState } from '../../models/tip'
 import { FetchType } from '../../models/fetch'
 import { Progress } from '../../models/progress'
 import { ForcePushBranchState } from '../../lib/rebase'
-import { IGitStashItem } from '../../models/stash-entry'
-import { WorkingDirectoryFileChange } from '../../models/status'
 import { Octicon, syncClockwise } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { forcePushIcon } from './push-pull-button'
@@ -32,66 +30,21 @@ export interface IActionToolbarRepositoryProps {
   readonly rebaseInProgress: boolean
   readonly forcePushBranchState: ForcePushBranchState
   readonly askForConfirmationOnForcePush: boolean
-  readonly workingDirectoryFiles: ReadonlyArray<WorkingDirectoryFileChange>
-  readonly includedFiles: ReadonlyArray<WorkingDirectoryFileChange>
-  readonly highlightedFiles: ReadonlyArray<WorkingDirectoryFileChange>
-  readonly stashEntryCount: number
-  readonly stashEntries: ReadonlyArray<IGitStashItem>
-  readonly isStashingOrPopping: boolean
-  readonly isCommitting: boolean
-  readonly hasConflicts: boolean
 }
 
 export interface IActionToolbarProps {
   readonly dispatcher: Dispatcher
   readonly repositoryProps: IActionToolbarRepositoryProps | null
-  readonly isTerminalOpen: boolean
-  readonly onToggleTerminal: () => void
 }
 
 interface IActionToolbarState {
   readonly focusedIndex: number
   readonly screenReaderMessage: string | null
   readonly activeNetworkKind: 'fetch' | 'pull' | 'push' | null
-  readonly isStashPickerOpen: boolean
 }
 
 function formatBadgeCount(count: number): string {
   return count > 9999 ? '9999+' : `${count}`
-}
-
-function renderStashIcon(): JSX.Element {
-  return (
-    <svg
-      className="action-custom-icon icon-stash"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden={true}
-    >
-      <path
-        fill="currentColor"
-        d="M1.75 2.5h12.5c.414 0 .75.336.75.75v2c0 .414-.336.75-.75.75H14v6.75A1.25 1.25 0 0 1 12.75 14H3.25A1.25 1.25 0 0 1 2 12.75V6h-.25A.75.75 0 0 1 1 5.25v-2c0-.414.336-.75.75-.75Zm.75 2h11v-1h-11v1Zm1 1.5v6.5h9V6h-9Zm2.75 2.25h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5Z"
-      />
-    </svg>
-  )
-}
-
-function renderStashPopIcon(): JSX.Element {
-  return (
-    <svg
-      className="action-custom-icon icon-pop"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden={true}
-    >
-      <path
-        fill="currentColor"
-        d="M8.53 1.22a.75.75 0 0 0-1.06 0L4.97 3.72a.75.75 0 0 0 1.06 1.06l1.22-1.22v4.69a.75.75 0 0 0 1.5 0V3.56l1.22 1.22a.75.75 0 1 0 1.06-1.06L8.53 1.22ZM2.5 6.75a.75.75 0 0 1 .75.75v5h9.5v-5a.75.75 0 0 1 1.5 0v5.25A1.25 1.25 0 0 1 13 14H3a1.25 1.25 0 0 1-1.25-1.25V7.5a.75.75 0 0 1 .75-.75Z"
-      />
-    </svg>
-  )
 }
 
 export class ActionToolbar extends React.Component<
@@ -99,7 +52,6 @@ export class ActionToolbar extends React.Component<
   IActionToolbarState
 > {
   private toolbarRef = React.createRef<HTMLDivElement>()
-  private popContainerRef = React.createRef<HTMLDivElement>()
 
   public constructor(props: IActionToolbarProps) {
     super(props)
@@ -107,18 +59,7 @@ export class ActionToolbar extends React.Component<
       focusedIndex: 0,
       screenReaderMessage: null,
       activeNetworkKind: null,
-      isStashPickerOpen: false,
     }
-  }
-
-  public componentDidMount() {
-    document.addEventListener('mousedown', this.onDocumentMouseDown)
-    document.addEventListener('keydown', this.onDocumentKeyDown)
-  }
-
-  public componentWillUnmount() {
-    document.removeEventListener('mousedown', this.onDocumentMouseDown)
-    document.removeEventListener('keydown', this.onDocumentKeyDown)
   }
 
   public componentDidUpdate(prevProps: IActionToolbarProps) {
@@ -151,36 +92,10 @@ export class ActionToolbar extends React.Component<
         screenReaderMessage: `${finishedKind} complete`,
       })
     }
-
-    if (
-      this.state.isStashPickerOpen &&
-      (this.props.repositoryProps === null ||
-        this.props.repositoryProps.stashEntryCount === 0 ||
-        this.props.repositoryProps.hasConflicts)
-    ) {
-      this.setState({ isStashPickerOpen: false })
-    }
-  }
-
-  private onDocumentMouseDown = (event: MouseEvent) => {
-    if (!this.state.isStashPickerOpen) {
-      return
-    }
-    const container = this.popContainerRef.current
-    if (container && event.target instanceof Node && !container.contains(event.target)) {
-      this.setState({ isStashPickerOpen: false })
-    }
-  }
-
-  private onDocumentKeyDown = (event: KeyboardEvent) => {
-    if (this.state.isStashPickerOpen && event.key === 'Escape') {
-      event.stopPropagation()
-      this.setState({ isStashPickerOpen: false })
-    }
   }
 
   private getButtonCount(): number {
-    return this.props.repositoryProps !== null ? 6 : 1
+    return this.props.repositoryProps !== null ? 4 : 1
   }
 
   private onToolbarKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -288,158 +203,6 @@ export class ActionToolbar extends React.Component<
     showContextualMenu(items)
   }
 
-  private resolveStashTarget(repoProps: IActionToolbarRepositoryProps): {
-    readonly mode: 'all' | 'checked' | 'selected' | 'none'
-    readonly files: ReadonlyArray<WorkingDirectoryFileChange>
-  } {
-    const total = repoProps.workingDirectoryFiles.length
-    if (total === 0) {
-      return { mode: 'none', files: [] }
-    }
-
-    const { includedFiles, highlightedFiles } = repoProps
-    if (includedFiles.length > 0 && includedFiles.length < total) {
-      return { mode: 'checked', files: includedFiles }
-    }
-
-    if (highlightedFiles.length > 1 && highlightedFiles.length < total) {
-      return { mode: 'selected', files: highlightedFiles }
-    }
-
-    if (includedFiles.length === 0) {
-      if (highlightedFiles.length > 0) {
-        return { mode: 'selected', files: highlightedFiles }
-      }
-      return { mode: 'none', files: [] }
-    }
-
-    return { mode: 'all', files: repoProps.workingDirectoryFiles }
-  }
-
-  private onStashClick = () => {
-    const repoProps = this.props.repositoryProps
-    if (!repoProps || !this.canStash(repoProps)) {
-      return
-    }
-
-    const target = this.resolveStashTarget(repoProps)
-    if (target.mode === 'none') {
-      return
-    }
-
-    this.props.dispatcher.stashWorkingDirectoryChanges(
-      repoProps.repository,
-      target.mode === 'all' ? undefined : target.files
-    )
-  }
-
-  private onStashContextMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const repoProps = this.props.repositoryProps
-    if (!repoProps || !this.canStashBase(repoProps)) {
-      return
-    }
-
-    const total = repoProps.workingDirectoryFiles.length
-    if (total === 0) {
-      return
-    }
-
-    event.preventDefault()
-    const items: Array<IMenuItem> = []
-    const { includedFiles, highlightedFiles } = repoProps
-
-    if (highlightedFiles.length === 1 && total > 1) {
-      const singlePath = highlightedFiles[0].path
-      const baseName = singlePath.split('/').pop() || singlePath
-      items.push({
-        label: `Stash highlighted file (${baseName})`,
-        action: () => {
-          this.props.dispatcher.stashWorkingDirectoryChanges(
-            repoProps.repository,
-            highlightedFiles
-          )
-        },
-      })
-    } else if (highlightedFiles.length > 1 && highlightedFiles.length < total) {
-      items.push({
-        label: `Stash ${highlightedFiles.length} highlighted files`,
-        action: () => {
-          this.props.dispatcher.stashWorkingDirectoryChanges(
-            repoProps.repository,
-            highlightedFiles
-          )
-        },
-      })
-    }
-
-    if (includedFiles.length > 0 && includedFiles.length < total) {
-      items.push({
-        label: `Stash ${includedFiles.length} checked ${
-          includedFiles.length === 1 ? 'file' : 'files'
-        }`,
-        action: () => {
-          this.props.dispatcher.stashWorkingDirectoryChanges(
-            repoProps.repository,
-            includedFiles
-          )
-        },
-      })
-    }
-
-    items.push({
-      label: `Stash all ${total} changed ${total === 1 ? 'file' : 'files'}`,
-      action: () => {
-        this.props.dispatcher.stashWorkingDirectoryChanges(repoProps.repository)
-      },
-    })
-
-    showContextualMenu(items)
-  }
-
-  private onPopClick = () => {
-    const repoProps = this.props.repositoryProps
-    if (!repoProps || !this.canPop(repoProps)) {
-      return
-    }
-
-    this.setState(prev => ({ isStashPickerOpen: !prev.isStashPickerOpen }))
-  }
-
-  private onPopLatestClick = () => {
-    const repoProps = this.props.repositoryProps
-    if (!repoProps || !this.canPop(repoProps)) {
-      return
-    }
-
-    this.setState({ isStashPickerOpen: false })
-    this.props.dispatcher.popLatestStash(repoProps.repository)
-  }
-
-  private onPopSpecificStashClick = (
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    const repoProps = this.props.repositoryProps
-    const stashSha = event.currentTarget.getAttribute('data-stash-sha')
-    if (!repoProps || !stashSha || !this.canPop(repoProps)) {
-      return
-    }
-
-    this.setState({ isStashPickerOpen: false })
-    this.props.dispatcher.popStashBySha(repoProps.repository, stashSha)
-  }
-
-  private onDropSpecificStashClick = (
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    const repoProps = this.props.repositoryProps
-    const stashSha = event.currentTarget.getAttribute('data-stash-sha')
-    if (!repoProps || !stashSha || repoProps.isStashingOrPopping) {
-      return
-    }
-
-    this.props.dispatcher.dropStashBySha(repoProps.repository, stashSha)
-  }
-
   private canFetch(repoProps: IActionToolbarRepositoryProps): boolean {
     return (
       repoProps.remoteName !== null &&
@@ -474,37 +237,6 @@ export class ActionToolbar extends React.Component<
     }
 
     return repoProps.tipState === TipState.Valid
-  }
-
-  private canStashBase(repoProps: IActionToolbarRepositoryProps): boolean {
-    return (
-      repoProps.workingDirectoryFiles.length > 0 &&
-      repoProps.tipState === TipState.Valid &&
-      !repoProps.isStashingOrPopping &&
-      !repoProps.isCommitting &&
-      !repoProps.networkActionInProgress &&
-      !repoProps.rebaseInProgress &&
-      !repoProps.hasConflicts
-    )
-  }
-
-  private canStash(repoProps: IActionToolbarRepositoryProps): boolean {
-    return (
-      this.canStashBase(repoProps) &&
-      this.resolveStashTarget(repoProps).mode !== 'none'
-    )
-  }
-
-  private canPop(repoProps: IActionToolbarRepositoryProps): boolean {
-    return (
-      repoProps.stashEntryCount > 0 &&
-      repoProps.tipState === TipState.Valid &&
-      !repoProps.isStashingOrPopping &&
-      !repoProps.isCommitting &&
-      !repoProps.networkActionInProgress &&
-      !repoProps.rebaseInProgress &&
-      !repoProps.hasConflicts
-    )
   }
 
   private getFetchTooltip(
@@ -585,106 +317,6 @@ export class ActionToolbar extends React.Component<
     return `Push to ${repoProps.remoteName}`
   }
 
-  private getStashTooltip(repoProps: IActionToolbarRepositoryProps): string {
-    if (repoProps.hasConflicts || repoProps.rebaseInProgress) {
-      return 'Resolve active conflicts before stashing'
-    }
-    const total = repoProps.workingDirectoryFiles.length
-    if (total === 0) {
-      return 'No uncommitted changes to stash'
-    }
-    const target = this.resolveStashTarget(repoProps)
-    if (target.mode === 'checked') {
-      const c = target.files.length
-      return `Stash ${c} checked ${c === 1 ? 'file' : 'files'} (of ${total})`
-    }
-    if (target.mode === 'selected') {
-      const c = target.files.length
-      return `Stash ${c} selected ${c === 1 ? 'file' : 'files'} (of ${total})`
-    }
-    if (target.mode === 'none') {
-      return 'Check or select at least 1 file to stash (or right-click to stash all)'
-    }
-    return `Stash all ${total} changed ${
-      total === 1 ? 'file' : 'files'
-    } (right-click for options)`
-  }
-
-  private getPopTooltip(repoProps: IActionToolbarRepositoryProps): string {
-    if (repoProps.hasConflicts || repoProps.rebaseInProgress) {
-      return 'Resolve active conflicts before popping stash'
-    }
-    if (repoProps.stashEntryCount === 0) {
-      return 'No stash entries available to pop'
-    }
-    const total = repoProps.stashEntryCount
-    return `Choose a stash to pop or drop (${total} ${
-      total === 1 ? 'stash' : 'stashes'
-    } in stack)`
-  }
-
-  private renderStashPickerPopover(repoProps: IActionToolbarRepositoryProps) {
-    if (!this.state.isStashPickerOpen || repoProps.stashEntries.length === 0) {
-      return null
-    }
-
-    return (
-      <div
-        className="stash-picker-popover"
-        role="dialog"
-        aria-label="Saved stashes"
-      >
-        <div className="stash-picker-header">
-          <span className="stash-picker-title">
-            Saved Stashes ({repoProps.stashEntries.length})
-          </span>
-          <button
-            type="button"
-            className="stash-pop-latest-btn"
-            onClick={this.onPopLatestClick}
-          >
-            Pop Latest
-          </button>
-        </div>
-        <div className="stash-picker-list">
-          {repoProps.stashEntries.map((item, idx) => (
-            <div key={item.stashSha} className="stash-picker-row">
-              <div className="stash-row-meta">
-                <div className="stash-row-top">
-                  <span className="stash-index-tag">{`@{${idx}}`}</span>
-                  {item.branchName !== null && (
-                    <span className="stash-branch-tag">{item.branchName}</span>
-                  )}
-                </div>
-                <div className="stash-row-summary">{item.summary}</div>
-              </div>
-              <div className="stash-row-actions">
-                <button
-                  type="button"
-                  className="stash-row-pop-btn"
-                  data-stash-sha={item.stashSha}
-                  aria-label={`Pop ${item.shortName}: ${item.summary}`}
-                  onClick={this.onPopSpecificStashClick}
-                >
-                  Pop
-                </button>
-                <button
-                  type="button"
-                  className="stash-row-drop-btn"
-                  data-stash-sha={item.stashSha}
-                  aria-label={`Drop ${item.shortName}: ${item.summary}`}
-                  onClick={this.onDropSpecificStashClick}
-                >
-                  <Octicon symbol={octicons.trash} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
   private renderRepositoryActions(repoProps: IActionToolbarRepositoryProps) {
     const progressKind = repoProps.progress?.kind
     const isFetching = progressKind === 'fetch'
@@ -694,13 +326,6 @@ export class ActionToolbar extends React.Component<
     const fetchEnabled = this.canFetch(repoProps)
     const pullEnabled = this.canPull(repoProps)
     const pushEnabled = this.canPush(repoProps)
-    const stashEnabled = this.canStash(repoProps)
-    const stashTarget = this.resolveStashTarget(repoProps)
-    const stashSubsetCount =
-      stashTarget.mode === 'checked' || stashTarget.mode === 'selected'
-        ? stashTarget.files.length
-        : 0
-    const popEnabled = this.canPop(repoProps)
 
     const behindCount = repoProps.aheadBehind?.behind ?? 0
     const outgoingCount =
@@ -836,99 +461,12 @@ export class ActionToolbar extends React.Component<
           role="separator"
           aria-orientation="vertical"
         />
-
-        <div
-          className="action-bar-group"
-          role="group"
-          aria-label="Stash actions"
-        >
-          <TooltippedContent
-            tooltip={this.getStashTooltip(repoProps)}
-            direction={TooltipDirection.SOUTH}
-            tagName="div"
-            className="action-btn-wrapper"
-          >
-            <button
-              type="button"
-              className="toolbar-action-btn"
-              data-action-index={3}
-              tabIndex={this.state.focusedIndex === 3 ? 0 : -1}
-              aria-label={
-                stashSubsetCount > 0
-                  ? `Stash ${stashSubsetCount} selected files`
-                  : 'Stash working directory changes'
-              }
-              aria-disabled={!stashEnabled}
-              onFocus={this.onButtonFocus}
-              onClick={this.onStashClick}
-              onContextMenu={this.onStashContextMenu}
-            >
-              <span className="action-icon-wrap">{renderStashIcon()}</span>
-              <span className="action-label">Stash</span>
-              {stashSubsetCount > 0 && (
-                <span className="action-badge badge-stash-subset" aria-hidden={true}>
-                  {formatBadgeCount(stashSubsetCount)}
-                </span>
-              )}
-            </button>
-          </TooltippedContent>
-
-          <div className="action-pop-container" ref={this.popContainerRef}>
-            <TooltippedContent
-              tooltip={
-                this.state.isStashPickerOpen
-                  ? undefined
-                  : this.getPopTooltip(repoProps)
-              }
-              direction={TooltipDirection.SOUTH}
-              tagName="div"
-              className="action-btn-wrapper"
-            >
-              <button
-                type="button"
-                className="toolbar-action-btn"
-                data-action-index={4}
-                tabIndex={this.state.focusedIndex === 4 ? 0 : -1}
-                aria-label={
-                  repoProps.stashEntryCount > 0
-                    ? `Select stash to pop (${repoProps.stashEntryCount} available)`
-                    : 'Pop stash'
-                }
-                aria-haspopup="dialog"
-                aria-expanded={this.state.isStashPickerOpen}
-                aria-disabled={!popEnabled}
-                onFocus={this.onButtonFocus}
-                onClick={this.onPopClick}
-              >
-                <span className="action-icon-wrap">{renderStashPopIcon()}</span>
-                <span className="action-label">Pop</span>
-                {repoProps.stashEntryCount > 0 && (
-                  <span className="action-badge badge-stash" aria-hidden={true}>
-                    {formatBadgeCount(repoProps.stashEntryCount)}
-                  </span>
-                )}
-              </button>
-            </TooltippedContent>
-            {this.renderStashPickerPopover(repoProps)}
-          </div>
-        </div>
-
-        <span
-          className="action-bar-divider"
-          role="separator"
-          aria-orientation="vertical"
-        />
       </>
     )
   }
 
   public render() {
-    const { repositoryProps, isTerminalOpen, onToggleTerminal } = this.props
-    const terminalIndex = repositoryProps !== null ? 5 : 0
-    const terminalTabIndex =
-      this.state.focusedIndex === terminalIndex || repositoryProps === null
-        ? 0
-        : -1
+    const { repositoryProps } = this.props
 
     return (
       // eslint-disable-next-line jsx-a11y/interactive-supports-focus
@@ -941,35 +479,6 @@ export class ActionToolbar extends React.Component<
       >
         {repositoryProps !== null &&
           this.renderRepositoryActions(repositoryProps)}
-
-        <div
-          className="action-bar-group"
-          role="group"
-          aria-label="Workspace tools"
-        >
-          <TooltippedContent
-            tooltip="Toggle integrated terminal (Ctrl+`)"
-            direction={TooltipDirection.SOUTH}
-            tagName="div"
-            className="action-btn-wrapper"
-          >
-            <button
-              type="button"
-              className="toolbar-action-btn"
-              data-action-index={terminalIndex}
-              tabIndex={terminalTabIndex}
-              aria-label="Toggle integrated terminal"
-              aria-pressed={isTerminalOpen}
-              onFocus={this.onButtonFocus}
-              onClick={onToggleTerminal}
-            >
-              <span className="action-icon-wrap">
-                <Octicon symbol={octicons.terminal} />
-              </span>
-              <span className="action-label">Terminal</span>
-            </button>
-          </TooltippedContent>
-        </div>
 
         <span className="sr-only" id="action-toolbar-live-status">
           <AriaLiveContainer message={this.state.screenReaderMessage} />

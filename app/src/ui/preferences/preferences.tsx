@@ -14,7 +14,7 @@ import {
 } from '../../lib/git/config'
 import { getGlobalConfigPath } from '../../lib/git'
 import { lookupPreferredEmail } from '../../lib/email'
-import { Shell } from '../../lib/shells'
+import { Shell, getAvailableShells } from '../../lib/shells'
 import { getAvailableEditors } from '../../lib/editors/lookup'
 import {
   gitAuthorNameIsValid,
@@ -24,7 +24,7 @@ import { Appearance } from './appearance'
 import { DiffSettings } from './diff-settings'
 import { ApplicationTheme } from '../lib/application-theme'
 import { TitleBarStyle } from '../lib/title-bar-style'
-import { SeasonalSnowMode, TerminalCursorStyle } from '../../lib/app-state'
+import { SeasonalSnowMode } from '../../lib/app-state'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { Integrations } from './integrations'
 import {
@@ -49,7 +49,6 @@ import { Accessibility } from './accessibility'
 import {
   ICustomIntegration,
   TargetPathArgument,
-  isValidCustomIntegration,
 } from '../../lib/custom-integration'
 
 interface IPreferencesProps {
@@ -92,11 +91,6 @@ interface IPreferencesProps {
   readonly previewFontFamily: string
   readonly previewFontSize: number
   readonly seasonalSnowMode: SeasonalSnowMode
-  readonly terminalShell: string
-  readonly terminalFontFamily: string
-  readonly terminalFontSize: number
-  readonly terminalCursorStyle: TerminalCursorStyle
-  readonly terminalCursorBlink: boolean
 }
 
 interface IPreferencesState {
@@ -121,6 +115,7 @@ interface IPreferencesState {
   readonly confirmForcePush: boolean
   readonly confirmUndoCommit: boolean
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
+  readonly availableShells: ReadonlyArray<Shell>
   readonly availableEditors: ReadonlyArray<string>
   readonly useCustomEditor: boolean
   readonly customEditor: ICustomIntegration
@@ -155,11 +150,6 @@ interface IPreferencesState {
   readonly previewFontFamily: string
   readonly previewFontSize: number
   readonly seasonalSnowMode: SeasonalSnowMode
-  readonly terminalShell: string
-  readonly terminalFontFamily: string
-  readonly terminalFontSize: number
-  readonly terminalCursorStyle: TerminalCursorStyle
-  readonly terminalCursorBlink: boolean
 }
 
 /**
@@ -189,6 +179,7 @@ export class Preferences extends React.Component<
       initialCommitterEmail: null,
       initialDefaultBranch: null,
       disallowedCharactersMessage: null,
+      availableShells: [],
       availableEditors: [],
       useCustomEditor: this.props.useCustomEditor,
       customEditor: this.props.customEditor ?? DefaultCustomIntegration,
@@ -224,11 +215,6 @@ export class Preferences extends React.Component<
       previewFontFamily: this.props.previewFontFamily,
       previewFontSize: this.props.previewFontSize,
       seasonalSnowMode: this.props.seasonalSnowMode,
-      terminalShell: this.props.terminalShell,
-      terminalFontFamily: this.props.terminalFontFamily,
-      terminalFontSize: this.props.terminalFontSize,
-      terminalCursorStyle: this.props.terminalCursorStyle,
-      terminalCursorBlink: this.props.terminalCursorBlink,
     }
   }
 
@@ -257,9 +243,13 @@ export class Preferences extends React.Component<
     committerName = committerName || ''
     committerEmail = committerEmail || ''
 
-    const editors = await getAvailableEditors()
+    const [editors, shells] = await Promise.all([
+      getAvailableEditors(),
+      getAvailableShells(),
+    ])
 
     const availableEditors = editors.map(e => e.editor) ?? null
+    const availableShells = shells.map(e => e.shell) ?? null
 
     const globalGitConfigPath = await getGlobalConfigPath()
 
@@ -284,11 +274,12 @@ export class Preferences extends React.Component<
       confirmForcePush: this.props.confirmForcePush,
       confirmUndoCommit: this.props.confirmUndoCommit,
       uncommittedChangesStrategy: this.props.uncommittedChangesStrategy,
+      availableShells,
       availableEditors,
-      useCustomEditor: this.props.useCustomEditor,
-      customEditor: this.props.customEditor ?? DefaultCustomIntegration,
-      useCustomShell: this.props.useCustomShell,
-      customShell: this.props.customShell ?? DefaultCustomIntegration,
+      // Note: useCustomEditor/customEditor/useCustomShell/customShell are
+      // intentionally NOT reset here. They are initialised in the constructor
+      // and the Integrations tab may already have changed them before this
+      // async load finishes.
       isLoadingGitConfig: false,
       globalGitConfigPath,
     })
@@ -447,15 +438,16 @@ export class Preferences extends React.Component<
             selectedExternalEditor={this.state.selectedExternalEditor}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
-            terminalShell={this.state.terminalShell}
-            terminalCursorStyle={this.state.terminalCursorStyle}
-            terminalCursorBlink={this.state.terminalCursorBlink}
+            availableShells={this.state.availableShells}
+            selectedShell={this.state.selectedShell}
+            useCustomShell={this.state.useCustomShell}
+            customShell={this.state.customShell}
+            onSelectedShellChanged={this.onSelectedShellChanged}
+            onUseCustomShellChanged={this.onUseCustomShellChanged}
+            onCustomShellChanged={this.onCustomShellChanged}
             onSelectedEditorChanged={this.onSelectedEditorChanged}
             onUseCustomEditorChanged={this.onUseCustomEditorChanged}
             onCustomEditorChanged={this.onCustomEditorChanged}
-            onTerminalShellChanged={this.onTerminalShellChanged}
-            onTerminalCursorStyleChanged={this.onTerminalCursorStyleChanged}
-            onTerminalCursorBlinkChanged={this.onTerminalCursorBlinkChanged}
           />
         )
         break
@@ -523,10 +515,6 @@ export class Preferences extends React.Component<
             onPreviewFontFamilyChanged={this.onPreviewFontFamilyChanged}
             previewFontSize={this.state.previewFontSize}
             onPreviewFontSizeChanged={this.onPreviewFontSizeChanged}
-            terminalFontFamily={this.state.terminalFontFamily}
-            onTerminalFontFamilyChanged={this.onTerminalFontFamilyChanged}
-            terminalFontSize={this.state.terminalFontSize}
-            onTerminalFontSizeChanged={this.onTerminalFontSizeChanged}
           />
         )
         break
@@ -776,28 +764,6 @@ export class Preferences extends React.Component<
     this.setState({ seasonalSnowMode })
   }
 
-  private onTerminalShellChanged = (terminalShell: string) => {
-    this.setState({ terminalShell })
-  }
-
-  private onTerminalFontFamilyChanged = (terminalFontFamily: string) => {
-    this.setState({ terminalFontFamily })
-  }
-
-  private onTerminalFontSizeChanged = (terminalFontSize: number) => {
-    this.setState({ terminalFontSize })
-  }
-
-  private onTerminalCursorStyleChanged = (
-    terminalCursorStyle: TerminalCursorStyle
-  ) => {
-    this.setState({ terminalCursorStyle })
-  }
-
-  private onTerminalCursorBlinkChanged = (terminalCursorBlink: boolean) => {
-    this.setState({ terminalCursorBlink })
-  }
-
   private renderFooter() {
     const hasDisabledError = this.state.disallowedCharactersMessage != null
 
@@ -813,6 +779,25 @@ export class Preferences extends React.Component<
 
   private onSave = async () => {
     const { dispatcher } = this.props
+
+    // Persist integrations first so a failure saving git config below can't
+    // silently discard the editor/shell choice.
+    const { useCustomEditor, customEditor, useCustomShell, customShell } =
+      this.state
+
+    dispatcher.setUseCustomEditor(
+      useCustomEditor && !!customEditor && !!customEditor.path
+    )
+    if (customEditor && customEditor.path) {
+      dispatcher.setCustomEditor(customEditor)
+    }
+
+    dispatcher.setUseCustomShell(
+      useCustomShell && !!customShell && !!customShell.path
+    )
+    if (customShell && customShell.path) {
+      dispatcher.setCustomShell(customShell)
+    }
 
     try {
       let shouldRefreshAuthor = false
@@ -876,23 +861,6 @@ export class Preferences extends React.Component<
     dispatcher.setNotificationsEnabled(this.state.notificationsEnabled)
 
     await dispatcher.setStatsOptOut(this.state.optOutOfUsageTracking, false)
-
-    const { useCustomEditor, customEditor, useCustomShell, customShell } =
-      this.state
-
-    const isValidCustomEditor =
-      customEditor && (await isValidCustomIntegration(customEditor))
-    dispatcher.setUseCustomEditor(useCustomEditor && isValidCustomEditor)
-    if (isValidCustomEditor) {
-      dispatcher.setCustomEditor(customEditor)
-    }
-
-    const isValidCustomShell =
-      customShell && (await isValidCustomIntegration(customShell))
-    dispatcher.setUseCustomShell(useCustomShell && isValidCustomShell)
-    if (isValidCustomShell) {
-      dispatcher.setCustomShell(customShell)
-    }
 
     if (
       this.props.useExternalCredentialHelper !==
@@ -962,26 +930,6 @@ export class Preferences extends React.Component<
 
     if (this.state.seasonalSnowMode !== this.props.seasonalSnowMode) {
       dispatcher.setSeasonalSnowMode(this.state.seasonalSnowMode)
-    }
-
-    if (this.state.terminalShell !== this.props.terminalShell) {
-      dispatcher.setTerminalShell(this.state.terminalShell)
-    }
-
-    if (this.state.terminalFontFamily !== this.props.terminalFontFamily) {
-      dispatcher.setTerminalFontFamily(this.state.terminalFontFamily)
-    }
-
-    if (this.state.terminalFontSize !== this.props.terminalFontSize) {
-      dispatcher.setTerminalFontSize(this.state.terminalFontSize)
-    }
-
-    if (this.state.terminalCursorStyle !== this.props.terminalCursorStyle) {
-      dispatcher.setTerminalCursorStyle(this.state.terminalCursorStyle)
-    }
-
-    if (this.state.terminalCursorBlink !== this.props.terminalCursorBlink) {
-      dispatcher.setTerminalCursorBlink(this.state.terminalCursorBlink)
     }
 
     if (

@@ -39,7 +39,6 @@ pub async fn ipc_invoke(app: AppHandle, channel: String, args: Vec<Value>) -> Re
         "unmaximize-window" => { if let Some(w) = win { let _ = w.unmaximize(); } Value::Null }
         "close-window" | "quit-app" => {
             crate::window_state::save(&app);
-            app.state::<std::sync::Arc<crate::terminal::PtyManager>>().kill_all();
             app.exit(0);
             Value::Null
         }

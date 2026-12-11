@@ -8,7 +8,6 @@ import {
   FoldoutType,
   SelectionType,
   HistoryTabMode,
-  ChangesSelectionKind,
 } from '../lib/app-state'
 import { Dispatcher } from './dispatcher'
 import { AppStore, GitHubUserStore, IssuesStore } from '../lib/stores'
@@ -39,11 +38,6 @@ import { PreferencesTab } from '../models/preferences'
 import { findItemByAccessKey, itemIsSelectable } from '../models/app-menu'
 import { Account } from '../models/account'
 import { TipState } from '../models/tip'
-import {
-  AppFileStatusKind,
-  WorkingDirectoryFileChange,
-} from '../models/status'
-import { DiffSelectionType } from '../models/diff'
 import { CloneRepositoryTab } from '../models/clone-repository-tab'
 import { CloningRepository } from '../models/cloning-repository'
 
@@ -63,7 +57,6 @@ import {
   BranchDropdown,
   RevertProgress,
 } from './toolbar'
-import { TerminalPanel } from './terminal/terminal-panel'
 import { iconForRepository, OcticonSymbol } from './octicons'
 import * as octicons from './octicons/octicons.generated'
 import {
@@ -252,7 +245,6 @@ export class App extends React.Component<IAppProps, IAppState> {
   private updateIntervalHandle?: number
 
   private repositoryViewRef = React.createRef<RepositoryView>()
-  private isTerminalOpen = false
 
   /**
    * Gets a value indicating whether or not we're currently showing a
@@ -1253,20 +1245,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       return
     }
 
-    const isToggleModifier = __DARWIN__
-      ? event.metaKey && !event.ctrlKey
-      : event.ctrlKey && !event.metaKey
-    if (isToggleModifier && event.shiftKey && !event.altKey && event.code === 'Backquote') {
-      event.preventDefault()
-      this.onToggleTerminal()
-      return
-    }
-
-    const target = event.target as HTMLElement | null
-    if (target !== null && target.closest('.terminal-panel') !== null) {
-      return
-    }
-
     if (shouldRenderApplicationMenu()) {
       if (event.key === 'Shift' && event.altKey) {
         this.props.dispatcher.setAccessKeyHighlightState(false)
@@ -1777,11 +1755,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             previewFontFamily={this.state.previewFontFamily}
             previewFontSize={this.state.previewFontSize}
             seasonalSnowMode={this.state.seasonalSnowMode}
-            terminalShell={this.state.terminalShell}
-            terminalFontFamily={this.state.terminalFontFamily}
-            terminalFontSize={this.state.terminalFontSize}
-            terminalCursorStyle={this.state.terminalCursorStyle}
-            terminalCursorBlink={this.state.terminalCursorBlink}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
             useCustomShell={this.state.useCustomShell}
@@ -2875,26 +2848,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     })
   }
 
-  private onToggleTerminal = () => {
-    this.isTerminalOpen = !this.isTerminalOpen
-    this.forceUpdate()
-  }
-
-  private onCloseTerminal = () => {
-    if (this.isTerminalOpen) {
-      this.isTerminalOpen = false
-      this.forceUpdate()
-    }
-  }
-
   private renderApp() {
-    const repository = this.getRepository()
-    const repositoryPath =
-      repository !== null && !(repository instanceof CloningRepository)
-        ? repository.path
-        : null
-    const repositoryName = repository !== null ? repository.name : null
-
     return (
       <div
         id="desktop-app-contents"
@@ -2902,20 +2856,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       >
         {this.renderToolbar()}
         {this.renderBanner()}
-        <div className="desktop-workspace-body">
-          {this.renderRepository()}
-          <TerminalPanel
-            isOpen={this.isTerminalOpen}
-            repositoryPath={repositoryPath}
-            repositoryName={repositoryName}
-            shell={this.state.terminalShell}
-            fontFamily={this.state.terminalFontFamily}
-            fontSize={this.state.terminalFontSize}
-            cursorStyle={this.state.terminalCursorStyle}
-            cursorBlink={this.state.terminalCursorBlink}
-            onClose={this.onCloseTerminal}
-          />
-        </div>
+        {this.renderRepository()}
         <React.Suspense fallback={null}>{this.renderPopups()}</React.Suspense>
         {this.renderDragElement()}
       </div>
@@ -2974,7 +2915,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       return
     }
 
-    this.onToggleTerminal()
+    this.props.dispatcher.openShell(repository.path)
   }
 
   private openFileInExternalEditor = (fullPath: string) => {
@@ -3149,29 +3090,7 @@ export class App extends React.Component<IAppProps, IAppState> {
       }
 
       let remoteName = state.remote ? state.remote.name : null
-      const {
-        conflictState,
-        workingDirectory,
-        selection: changesSelection,
-        stashEntryCount,
-        stashEntries,
-        isStashingOrPopping,
-      } = state.changesState
-      const includedFiles = workingDirectory.files.filter(
-        f => f.selection.getSelectionType() !== DiffSelectionType.None
-      )
-      const highlightedFiles: Array<WorkingDirectoryFileChange> = []
-      if (changesSelection.kind === ChangesSelectionKind.WorkingDirectory) {
-        for (const fileId of changesSelection.selectedFileIDs) {
-          const matched = workingDirectory.findFileWithID(fileId)
-          if (matched !== null) {
-            highlightedFiles.push(matched)
-          }
-        }
-      }
-      const hasConflictedFiles = workingDirectory.files.some(
-        f => f.status.kind === AppFileStatusKind.Conflicted
-      )
+      const { conflictState } = state.changesState
       const rebaseInProgress =
         conflictState !== null && conflictState.kind === 'rebase'
       const { aheadBehind, branchesState } = state
@@ -3206,14 +3125,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         rebaseInProgress,
         forcePushBranchState,
         askForConfirmationOnForcePush: this.state.askForConfirmationOnForcePush,
-        workingDirectoryFiles: workingDirectory.files,
-        includedFiles,
-        highlightedFiles,
-        stashEntryCount,
-        stashEntries,
-        isStashingOrPopping,
-        isCommitting: state.isCommitting,
-        hasConflicts: conflictState !== null || hasConflictedFiles,
       }
     }
 
@@ -3223,8 +3134,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         <ActionToolbar
           dispatcher={this.props.dispatcher}
           repositoryProps={repositoryProps}
-          isTerminalOpen={this.isTerminalOpen}
-          onToggleTerminal={this.onToggleTerminal}
         />
       </>
     )

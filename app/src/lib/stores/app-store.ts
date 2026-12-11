@@ -130,7 +130,6 @@ import {
   IConstrainedValue,
   ICompareState,
   SeasonalSnowMode,
-  TerminalCursorStyle,
 } from '../app-state'
 import {
   findEditorOrDefault,
@@ -213,6 +212,7 @@ import {
   launchShell,
   parse as parseShell,
   Shell,
+  ShellError,
 } from '../shells'
 import { ILaunchStats, StatsStore } from '../stats'
 import { hasShownWelcomeFlow, markWelcomeFlowComplete } from '../welcome'
@@ -432,18 +432,6 @@ export { SeasonalSnowMode }
 export const seasonalSnowModeDefault: SeasonalSnowMode = 'auto'
 const seasonalSnowModeKey = 'seasonal-snow-mode'
 
-export { TerminalCursorStyle }
-export const terminalShellDefault = ''
-const terminalShellKey = 'terminal-shell'
-export const terminalFontFamilyDefault = ''
-const terminalFontFamilyKey = 'terminal-font-family'
-export const terminalFontSizeDefault = 13
-const terminalFontSizeKey = 'terminal-font-size'
-export const terminalCursorStyleDefault: TerminalCursorStyle = 'block'
-const terminalCursorStyleKey = 'terminal-cursor-style'
-export const terminalCursorBlinkDefault = true
-const terminalCursorBlinkKey = 'terminal-cursor-blink'
-
 const shellKey = 'shell'
 
 const repositoryIndicatorsEnabledKey = 'enable-repository-indicators'
@@ -592,12 +580,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private previewFontFamily = previewFontFamilyDefault
   private previewFontSize = previewFontSizeDefault
   private seasonalSnowMode: SeasonalSnowMode = seasonalSnowModeDefault
-  private terminalShell = terminalShellDefault
-  private terminalFontFamily = terminalFontFamilyDefault
-  private terminalFontSize = terminalFontSizeDefault
-  private terminalCursorStyle: TerminalCursorStyle =
-    terminalCursorStyleDefault
-  private terminalCursorBlink = terminalCursorBlinkDefault
   private titleBarStyle: TitleBarStyle = 'native'
 
   private useWindowsOpenSSH: boolean = false
@@ -1106,11 +1088,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       previewFontFamily: this.previewFontFamily,
       previewFontSize: this.previewFontSize,
       seasonalSnowMode: this.seasonalSnowMode,
-      terminalShell: this.terminalShell,
-      terminalFontFamily: this.terminalFontFamily,
-      terminalFontSize: this.terminalFontSize,
-      terminalCursorStyle: this.terminalCursorStyle,
-      terminalCursorBlink: this.terminalCursorBlink,
       titleBarStyle: this.titleBarStyle,
       apiRepositories: this.apiRepositoriesStore.getState(),
       useWindowsOpenSSH: this.useWindowsOpenSSH,
@@ -2329,26 +2306,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
       savedSnowMode === 'off'
         ? savedSnowMode
         : seasonalSnowModeDefault
-
-    this.terminalShell =
-      localStorage.getItem(terminalShellKey) ?? terminalShellDefault
-    this.terminalFontFamily =
-      localStorage.getItem(terminalFontFamilyKey) ?? terminalFontFamilyDefault
-    this.terminalFontSize = getNumber(
-      terminalFontSizeKey,
-      terminalFontSizeDefault
-    )
-    const savedCursorStyle = localStorage.getItem(terminalCursorStyleKey)
-    this.terminalCursorStyle =
-      savedCursorStyle === 'block' ||
-      savedCursorStyle === 'underline' ||
-      savedCursorStyle === 'bar'
-        ? savedCursorStyle
-        : terminalCursorStyleDefault
-    this.terminalCursorBlink = getBoolean(
-      terminalCursorBlinkKey,
-      terminalCursorBlinkDefault
-    )
 
     themeChangeMonitor.onThemeChanged(theme => {
       this.currentTheme = theme
@@ -5720,7 +5677,13 @@ export class AppStore extends TypedBaseStore<IAppState> {
           this._pushError(error)
         )
       } else {
-        const match = await findShellOrDefault(this.selectedShell)
+        const match = await findShellOrDefault(this.selectedShell).catch(e => {
+          throw new ShellError(
+            `${e instanceof Error ? e.message : String(e)} (custom shell enabled: ${useCustomShell}, custom shell path: '${
+              customShell?.path ?? ''
+            }', saved flag: '${localStorage.getItem(useCustomShellKey)}')`
+          )
+        })
         await launchShell(match, path, error => this._pushError(error))
       }
     } catch (error) {
@@ -6839,38 +6802,6 @@ export class AppStore extends TypedBaseStore<IAppState> {
   public _setSeasonalSnowMode(mode: SeasonalSnowMode) {
     this.seasonalSnowMode = mode
     localStorage.setItem(seasonalSnowModeKey, mode)
-    this.emitUpdate()
-  }
-
-  public _setTerminalShell(shell: string) {
-    this.terminalShell = shell
-    localStorage.setItem(terminalShellKey, shell)
-    this.emitUpdate()
-  }
-
-  public _setTerminalFontFamily(fontFamily: string) {
-    this.terminalFontFamily = fontFamily
-    localStorage.setItem(terminalFontFamilyKey, fontFamily)
-    this.emitUpdate()
-  }
-
-  public _setTerminalFontSize(fontSize: number) {
-    if (!isNaN(fontSize) && fontSize > 0) {
-      this.terminalFontSize = fontSize
-      setNumber(terminalFontSizeKey, fontSize)
-      this.emitUpdate()
-    }
-  }
-
-  public _setTerminalCursorStyle(style: TerminalCursorStyle) {
-    this.terminalCursorStyle = style
-    localStorage.setItem(terminalCursorStyleKey, style)
-    this.emitUpdate()
-  }
-
-  public _setTerminalCursorBlink(blink: boolean) {
-    this.terminalCursorBlink = blink
-    setBoolean(terminalCursorBlinkKey, blink)
     this.emitUpdate()
   }
 

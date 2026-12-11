@@ -9,8 +9,6 @@ import {
   diffFontSizeDefault,
   previewFontFamilyDefault,
   previewFontSizeDefault,
-  terminalFontFamilyDefault,
-  terminalFontSizeDefault,
 } from '../../lib/stores/app-store'
 
 const DiffFontSizes: ReadonlyArray<number> = [
@@ -19,10 +17,6 @@ const DiffFontSizes: ReadonlyArray<number> = [
 
 const PreviewFontSizes: ReadonlyArray<number> = [
   11, 12, 13, 14, 15, 16, 18, 20, 22,
-]
-
-const TerminalFontSizes: ReadonlyArray<number> = [
-  10, 11, 12, 13, 14, 15, 16, 18, 20, 22,
 ]
 
 interface IDiffSettingsProps {
@@ -34,10 +28,6 @@ interface IDiffSettingsProps {
   readonly onPreviewFontFamilyChanged: (fontFamily: string) => void
   readonly previewFontSize: number
   readonly onPreviewFontSizeChanged: (fontSize: number) => void
-  readonly terminalFontFamily: string
-  readonly onTerminalFontFamilyChanged: (fontFamily: string) => void
-  readonly terminalFontSize: number
-  readonly onTerminalFontSizeChanged: (fontSize: number) => void
 }
 
 export class DiffSettings extends React.Component<IDiffSettingsProps> {
@@ -53,21 +43,11 @@ export class DiffSettings extends React.Component<IDiffSettingsProps> {
     this.props.onPreviewFontSizeChanged(parseInt(event.currentTarget.value, 10))
   }
 
-  private onTerminalFontSizeChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    this.props.onTerminalFontSizeChanged(
-      parseInt(event.currentTarget.value, 10)
-    )
-  }
-
   private onResetDefaults = () => {
     this.props.onDiffFontFamilyChanged(diffFontFamilyDefault)
     this.props.onDiffFontSizeChanged(diffFontSizeDefault)
     this.props.onPreviewFontFamilyChanged(previewFontFamilyDefault)
     this.props.onPreviewFontSizeChanged(previewFontSizeDefault)
-    this.props.onTerminalFontFamilyChanged(terminalFontFamilyDefault)
-    this.props.onTerminalFontSizeChanged(terminalFontSizeDefault)
   }
 
   public render() {
@@ -76,8 +56,6 @@ export class DiffSettings extends React.Component<IDiffSettingsProps> {
       diffFontSize,
       previewFontFamily,
       previewFontSize,
-      terminalFontFamily,
-      terminalFontSize,
     } = this.props
 
     return (
@@ -157,43 +135,6 @@ export class DiffSettings extends React.Component<IDiffSettingsProps> {
           >
             <strong>Preview Heading</strong> - Tiếng Việt &amp; English sample
             text.
-          </div>
-        </div>
-
-        <div className="advanced-section">
-          <h2>Terminal</h2>
-
-          <Row>
-            <TextBox
-              label="Font family"
-              placeholder="Default (app monospace)"
-              value={terminalFontFamily}
-              onValueChanged={this.props.onTerminalFontFamilyChanged}
-            />
-          </Row>
-
-          <Select
-            label="Font size"
-            value={terminalFontSize.toString()}
-            onChange={this.onTerminalFontSizeChanged}
-          >
-            {TerminalFontSizes.map(size => (
-              <option key={size} value={size}>
-                {size === terminalFontSizeDefault
-                  ? `${size}px (default)`
-                  : `${size}px`}
-              </option>
-            ))}
-          </Select>
-
-          <div
-            className="diff-font-preview-box"
-            style={{
-              fontFamily: terminalFontFamily || 'monospace',
-              fontSize: `${terminalFontSize}px`,
-            }}
-          >
-            $ git status --short
           </div>
         </div>
 

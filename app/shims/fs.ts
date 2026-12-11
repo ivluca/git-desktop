@@ -56,9 +56,14 @@ export const promises = {
   readdir: (path: string) => invoke<string[]>('fs_readdir', { path }),
   async stat(path: string) {
     const s = await invoke<{ size: number; isDir: boolean; mtimeMs: number }>('fs_stat', { path })
-    return { size: s.size, mtimeMs: s.mtimeMs, isDirectory: () => s.isDir, isFile: () => !s.isDir }
+    return { size: s.size, mtimeMs: s.mtimeMs, isDirectory: () => s.isDir, isFile: () => !s.isDir, isSymbolicLink: () => false }
+  },
+  async lstat(path: string) {
+    return promises.stat(path)
   },
 }
+
+export const constants = { F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1 }
 
 export const readFile = (p: string, o: any, cb?: any) =>
   wrap(promises.readFile(p, typeof o === 'function' ? undefined : o), typeof o === 'function' ? o : cb)
@@ -95,4 +100,4 @@ export const unlinkSync = nosync('unlinkSync')
 export const watch = nosync('watch')
 export const watchFile = nosync('watchFile')
 export const unwatchFile = nosync('unwatchFile')
-export default { promises, readFile, writeFile, exists, pathExists, ensureDir, mkdirp, remove, createReadStream, existsSync, readFileSync }
+export default { promises, constants, readFile, writeFile, exists, pathExists, ensureDir, mkdirp, remove, createReadStream, existsSync, readFileSync }
