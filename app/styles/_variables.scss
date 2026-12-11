@@ -223,7 +223,7 @@ $overlay-background-color: rgba(0, 0, 0, 0.4);
    * The height of the title bar area on Win32 platforms
    * If changed, update titleBarHeight in 'app/src/ui/dialog/dialog.tsx'
   */
-  --win32-title-bar-height: 28px;
+  --win32-title-bar-height: 31px;
   --win32-title-bar-background-color: #{$gray-900};
 
   /**
@@ -251,7 +251,7 @@ $overlay-background-color: rgba(0, 0, 0, 0.4);
   --shadow-color: rgba(71, 83, 95, 0.19);
   --base-box-shadow: 0 2px 7px var(--shadow-color);
 
-  --toolbar-height: 50px;
+  --toolbar-height: 48px;
 
   --toolbar-background-color: #{$gray-900};
   --toolbar-border-color: #{$gray-900};

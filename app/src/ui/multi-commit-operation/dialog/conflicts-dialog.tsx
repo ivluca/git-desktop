@@ -15,7 +15,6 @@ import {
 import {
   renderUnmergedFile,
   renderUnmergedFilesSummary,
-  renderShellLink,
   renderAllResolved,
 } from '../../lib/conflicts'
 import { ManualConflictResolution } from '../../../models/manual-conflict-resolution'
@@ -39,7 +38,6 @@ interface IConflictsDialogProps {
   readonly onAbort: () => Promise<void>
   readonly onDismissed: () => void
   readonly openFileInExternalEditor: (path: string) => void
-  readonly openRepositoryInShell: (repository: Repository) => void
   readonly someConflictsHaveBeenResolved?: () => void
 }
 
@@ -131,9 +129,6 @@ export class ConflictsDialog extends React.Component<
     this.setState({ isAborting: false })
   }
 
-  private openThisRepositoryInShell = () =>
-    this.props.openRepositoryInShell(this.props.repository)
-
   private setIsFileResolutionOptionsMenuOpen = (
     isFileResolutionOptionsMenuOpen: boolean
   ) => {
@@ -183,7 +178,6 @@ export class ConflictsDialog extends React.Component<
       <>
         {renderUnmergedFilesSummary(conflictedFilesCount)}
         {this.renderUnmergedFiles(unmergedFiles)}
-        {renderShellLink(this.openThisRepositoryInShell)}
       </>
     )
   }

@@ -56,17 +56,11 @@ interface IRepositoriesListProps {
   /** Called when the repository should be opened on GitHub in the default web browser. */
   readonly onViewOnGitHub: (repository: Repositoryish) => void
 
-  /** Called when the repository should be shown in the shell. */
-  readonly onOpenInShell: (repository: Repositoryish) => void
-
   /** Called when the repository should be opened in an external editor */
   readonly onOpenInExternalEditor: (repository: Repositoryish) => void
 
   /** The current external editor selected by the user */
   readonly externalEditorLabel?: string
-
-  /** The label for the user's preferred shell. */
-  readonly shellLabel?: string
 
   /** The callback to fire when the filter text has changed */
   readonly onFilterTextChanged: (text: string) => void
@@ -204,7 +198,6 @@ export class RepositoriesList extends React.Component<
     const items = generateRepositoryListContextMenu({
       onRemoveRepository: this.props.onRemoveRepository,
       onShowRepository: this.props.onShowRepository,
-      onOpenInShell: this.props.onOpenInShell,
       onOpenInExternalEditor: this.props.onOpenInExternalEditor,
       askForConfirmationOnRemoveRepository:
         this.props.askForConfirmationOnRemoveRepository,
@@ -213,7 +206,6 @@ export class RepositoriesList extends React.Component<
       onRemoveRepositoryAlias: this.onRemoveRepositoryAlias,
       onViewOnGitHub: this.props.onViewOnGitHub,
       repository: item.repository,
-      shellLabel: this.props.shellLabel,
     })
 
     showContextualMenu(items)

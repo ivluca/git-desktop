@@ -3,7 +3,6 @@ import { Dispatcher } from '../dispatcher'
 import * as octicons from '../octicons/octicons.generated'
 import { OcticonSymbol, syncClockwise } from '../octicons'
 import { Repository } from '../../models/repository'
-import { Resizable } from '../resizable'
 import { TipState } from '../../models/tip'
 import { ToolbarDropdown, DropdownState } from './dropdown'
 import {
@@ -135,7 +134,7 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
     let icon: OcticonSymbol = octicons.gitBranch
     let iconClassName: string | undefined = undefined
     let title: string
-    let description = __DARWIN__ ? 'Current Branch' : 'Current branch'
+    let description: string | undefined = undefined
     let canOpen = true
     let disabled = false
     let tooltip: string
@@ -236,48 +235,32 @@ export class BranchDropdown extends React.Component<IBranchDropdownProps> {
 
     return (
       <>
-        <Resizable
-          width={this.props.branchDropdownWidth.value}
-          onReset={this.onReset}
-          onResize={this.onResize}
-          maximumWidth={this.props.branchDropdownWidth.max}
-          minimumWidth={this.props.branchDropdownWidth.min}
+        <ToolbarDropdown
+          className="branch-button"
+          icon={icon}
+          iconClassName={iconClassName}
+          title={title}
+          description={description}
+          foldoutStyleOverrides={foldoutStyleOverrides}
+          onContextMenu={this.onBranchToolbarButtonContextMenu}
+          tooltip={isOpen ? undefined : tooltip}
+          onDropdownStateChanged={this.onDropDownStateChanged}
+          dropdownContentRenderer={this.renderBranchFoldout}
+          dropdownState={currentState}
+          disabled={disabled}
+          showDisclosureArrow={canOpen}
+          progressValue={progressValue}
+          buttonClassName={buttonClassName}
+          onMouseEnter={this.onMouseEnter}
+          onlyShowTooltipWhenOverflowed={true}
+          isOverflowed={isDescriptionOverflowed}
+          enableFocusTrap={enableFocusTrap}
         >
-          <ToolbarDropdown
-            className="branch-button"
-            icon={icon}
-            iconClassName={iconClassName}
-            title={title}
-            description={description}
-            foldoutStyleOverrides={foldoutStyleOverrides}
-            onContextMenu={this.onBranchToolbarButtonContextMenu}
-            tooltip={isOpen ? undefined : tooltip}
-            onDropdownStateChanged={this.onDropDownStateChanged}
-            dropdownContentRenderer={this.renderBranchFoldout}
-            dropdownState={currentState}
-            disabled={disabled}
-            showDisclosureArrow={canOpen}
-            progressValue={progressValue}
-            buttonClassName={buttonClassName}
-            onMouseEnter={this.onMouseEnter}
-            onlyShowTooltipWhenOverflowed={true}
-            isOverflowed={isDescriptionOverflowed}
-            enableFocusTrap={enableFocusTrap}
-          >
-            {this.renderPullRequestInfo()}
-          </ToolbarDropdown>
-          {this.props.showCIStatusPopover && this.renderPopover()}
-        </Resizable>
+          {this.renderPullRequestInfo()}
+        </ToolbarDropdown>
+        {this.props.showCIStatusPopover && this.renderPopover()}
       </>
     )
-  }
-
-  private onResize = (width: number) => {
-    this.props.dispatcher.setBranchDropdownWidth(width)
-  }
-
-  private onReset = () => {
-    this.props.dispatcher.resetBranchDropdownWidth()
   }
 
   /**

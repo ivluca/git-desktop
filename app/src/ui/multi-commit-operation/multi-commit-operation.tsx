@@ -33,7 +33,6 @@ export class MultiCommitOperation extends React.Component<IMultiCommitOperationP
             cachedRepoRulesets={this.props.cachedRepoRulesets}
             openFileInExternalEditor={this.props.openFileInExternalEditor}
             resolvedExternalEditor={this.props.resolvedExternalEditor}
-            openRepositoryInShell={this.props.openRepositoryInShell}
           />
         )
       case MultiCommitOperationKind.Squash:
@@ -52,7 +51,6 @@ export class MultiCommitOperation extends React.Component<IMultiCommitOperationP
             cachedRepoRulesets={this.props.cachedRepoRulesets}
             openFileInExternalEditor={this.props.openFileInExternalEditor}
             resolvedExternalEditor={this.props.resolvedExternalEditor}
-            openRepositoryInShell={this.props.openRepositoryInShell}
           />
         )
       case MultiCommitOperationKind.Reorder:
@@ -71,7 +69,6 @@ export class MultiCommitOperation extends React.Component<IMultiCommitOperationP
             cachedRepoRulesets={this.props.cachedRepoRulesets}
             openFileInExternalEditor={this.props.openFileInExternalEditor}
             resolvedExternalEditor={this.props.resolvedExternalEditor}
-            openRepositoryInShell={this.props.openRepositoryInShell}
           />
         )
       default:

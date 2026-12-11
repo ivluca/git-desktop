@@ -1,12 +1,24 @@
 .toolbar-action-bar {
+  position: relative;
   display: flex;
   flex-direction: row;
   align-items: center;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 8px 0 12px;
   gap: 2px;
   flex-shrink: 0;
   user-select: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 22px;
+    background-color: var(--toolbar-border-color);
+  }
 
   .action-bar-group {
     display: flex;

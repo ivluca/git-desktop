@@ -123,8 +123,8 @@ select {
 #app-menu-bar {
   .toolbar-button > button {
     border-radius: 5px;
-    margin: 2px 1px;
-    height: calc(100% - 4px);
+    margin: 3px 1px;
+    height: calc(100% - 6px);
     padding: 0 9px;
     transition: background-color 100ms ease, color 100ms ease;
   }

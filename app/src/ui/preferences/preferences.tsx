@@ -14,7 +14,6 @@ import {
 } from '../../lib/git/config'
 import { getGlobalConfigPath } from '../../lib/git'
 import { lookupPreferredEmail } from '../../lib/email'
-import { Shell, getAvailableShells } from '../../lib/shells'
 import { getAvailableEditors } from '../../lib/editors/lookup'
 import {
   gitAuthorNameIsValid,
@@ -72,13 +71,10 @@ interface IPreferencesProps {
   readonly confirmUndoCommit: boolean
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
   readonly selectedExternalEditor: string | null
-  readonly selectedShell: Shell
   readonly selectedTheme: ApplicationTheme
   readonly selectedTabSize: number
   readonly useCustomEditor: boolean
   readonly customEditor: ICustomIntegration | null
-  readonly useCustomShell: boolean
-  readonly customShell: ICustomIntegration | null
   readonly titleBarStyle: TitleBarStyle
   readonly repositoryIndicatorsEnabled: boolean
   readonly onOpenFileInExternalEditor: (path: string) => void
@@ -115,14 +111,10 @@ interface IPreferencesState {
   readonly confirmForcePush: boolean
   readonly confirmUndoCommit: boolean
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
-  readonly availableShells: ReadonlyArray<Shell>
   readonly availableEditors: ReadonlyArray<string>
   readonly useCustomEditor: boolean
   readonly customEditor: ICustomIntegration
-  readonly useCustomShell: boolean
-  readonly customShell: ICustomIntegration
   readonly selectedExternalEditor: string | null
-  readonly selectedShell: Shell
   readonly titleBarStyle: TitleBarStyle
   /**
    * If unable to save Git configuration values (name, email)
@@ -179,12 +171,9 @@ export class Preferences extends React.Component<
       initialCommitterEmail: null,
       initialDefaultBranch: null,
       disallowedCharactersMessage: null,
-      availableShells: [],
       availableEditors: [],
       useCustomEditor: this.props.useCustomEditor,
       customEditor: this.props.customEditor ?? DefaultCustomIntegration,
-      useCustomShell: this.props.useCustomShell,
-      customShell: this.props.customShell ?? DefaultCustomIntegration,
       useWindowsOpenSSH: false,
       showCommitLengthWarning: false,
       notificationsEnabled: true,
@@ -199,7 +188,6 @@ export class Preferences extends React.Component<
       confirmUndoCommit: false,
       uncommittedChangesStrategy: defaultUncommittedChangesStrategy,
       selectedExternalEditor: this.props.selectedExternalEditor,
-      selectedShell: this.props.selectedShell,
       titleBarStyle: this.props.titleBarStyle,
       repositoryIndicatorsEnabled: this.props.repositoryIndicatorsEnabled,
       initiallySelectedTheme: this.props.selectedTheme,
@@ -243,13 +231,9 @@ export class Preferences extends React.Component<
     committerName = committerName || ''
     committerEmail = committerEmail || ''
 
-    const [editors, shells] = await Promise.all([
-      getAvailableEditors(),
-      getAvailableShells(),
-    ])
+    const editors = await getAvailableEditors()
 
     const availableEditors = editors.map(e => e.editor) ?? null
-    const availableShells = shells.map(e => e.shell) ?? null
 
     const globalGitConfigPath = await getGlobalConfigPath()
 
@@ -274,12 +258,10 @@ export class Preferences extends React.Component<
       confirmForcePush: this.props.confirmForcePush,
       confirmUndoCommit: this.props.confirmUndoCommit,
       uncommittedChangesStrategy: this.props.uncommittedChangesStrategy,
-      availableShells,
       availableEditors,
-      // Note: useCustomEditor/customEditor/useCustomShell/customShell are
-      // intentionally NOT reset here. They are initialised in the constructor
-      // and the Integrations tab may already have changed them before this
-      // async load finishes.
+      // Note: useCustomEditor/customEditor are intentionally NOT reset here.
+      // They are initialised in the constructor and the Integrations tab may
+      // already have changed them before this async load finishes.
       isLoadingGitConfig: false,
       globalGitConfigPath,
     })
@@ -438,13 +420,6 @@ export class Preferences extends React.Component<
             selectedExternalEditor={this.state.selectedExternalEditor}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
-            availableShells={this.state.availableShells}
-            selectedShell={this.state.selectedShell}
-            useCustomShell={this.state.useCustomShell}
-            customShell={this.state.customShell}
-            onSelectedShellChanged={this.onSelectedShellChanged}
-            onUseCustomShellChanged={this.onUseCustomShellChanged}
-            onCustomShellChanged={this.onCustomShellChanged}
             onSelectedEditorChanged={this.onSelectedEditorChanged}
             onUseCustomEditorChanged={this.onUseCustomEditorChanged}
             onCustomEditorChanged={this.onCustomEditorChanged}
@@ -696,24 +671,12 @@ export class Preferences extends React.Component<
     this.setState({ selectedExternalEditor: editor })
   }
 
-  private onSelectedShellChanged = (shell: Shell) => {
-    this.setState({ selectedShell: shell })
-  }
-
   private onUseCustomEditorChanged = (useCustomEditor: boolean) => {
     this.setState({ useCustomEditor })
   }
 
   private onCustomEditorChanged = (customEditor: ICustomIntegration) => {
     this.setState({ customEditor })
-  }
-
-  private onUseCustomShellChanged = (useCustomShell: boolean) => {
-    this.setState({ useCustomShell })
-  }
-
-  private onCustomShellChanged = (customShell: ICustomIntegration) => {
-    this.setState({ customShell })
   }
 
   private onSelectedThemeChanged = (theme: ApplicationTheme) => {
@@ -781,22 +744,14 @@ export class Preferences extends React.Component<
     const { dispatcher } = this.props
 
     // Persist integrations first so a failure saving git config below can't
-    // silently discard the editor/shell choice.
-    const { useCustomEditor, customEditor, useCustomShell, customShell } =
-      this.state
+    // silently discard the editor choice.
+    const { useCustomEditor, customEditor } = this.state
 
     dispatcher.setUseCustomEditor(
       useCustomEditor && !!customEditor && !!customEditor.path
     )
     if (customEditor && customEditor.path) {
       dispatcher.setCustomEditor(customEditor)
-    }
-
-    dispatcher.setUseCustomShell(
-      useCustomShell && !!customShell && !!customShell.path
-    )
-    if (customShell && customShell.path) {
-      dispatcher.setCustomShell(customShell)
     }
 
     try {
@@ -891,7 +846,6 @@ export class Preferences extends React.Component<
       await dispatcher.setExternalEditor(this.state.selectedExternalEditor)
     }
 
-    await dispatcher.setShell(this.state.selectedShell)
     await dispatcher.setTitleBarStyle(this.state.titleBarStyle)
     await dispatcher.setConfirmDiscardChangesSetting(
       this.state.confirmDiscardChanges

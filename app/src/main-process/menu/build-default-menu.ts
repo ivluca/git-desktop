@@ -321,14 +321,6 @@ export function buildDefaultMenu({
       },
       {
         label: __DARWIN__
-          ? `Open in ${selectedShell ?? 'Shell'}`
-          : `O&pen in ${selectedShell ?? 'shell'}`,
-        id: 'open-in-shell',
-        accelerator: 'Ctrl+`',
-        click: emit('open-in-shell'),
-      },
-      {
-        label: __DARWIN__
           ? 'Show in Finder'
           : __WIN32__
           ? 'Show in E&xplorer'

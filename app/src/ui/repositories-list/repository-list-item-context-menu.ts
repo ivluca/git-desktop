@@ -5,16 +5,13 @@ import { clipboard } from 'electron'
 import {
   RevealInFileManagerLabel,
   DefaultEditorLabel,
-  DefaultShellLabel,
 } from '../lib/context-menu'
 
 interface IRepositoryListItemContextMenuConfig {
   repository: Repositoryish
-  shellLabel: string | undefined
   externalEditorLabel: string | undefined
   askForConfirmationOnRemoveRepository: boolean
   onViewOnGitHub: (repository: Repositoryish) => void
-  onOpenInShell: (repository: Repositoryish) => void
   onShowRepository: (repository: Repositoryish) => void
   onOpenInExternalEditor: (repository: Repositoryish) => void
   onRemoveRepository: (repository: Repositoryish) => void
@@ -32,9 +29,6 @@ export const generateRepositoryListContextMenu = (
   const openInExternalEditor = config.externalEditorLabel
     ? `Open in ${config.externalEditorLabel}`
     : DefaultEditorLabel
-  const openInShell = config.shellLabel
-    ? `Open in ${config.shellLabel}`
-    : DefaultShellLabel
 
   const items: ReadonlyArray<IMenuItem> = [
     ...buildAliasMenuItems(config),
@@ -51,11 +45,6 @@ export const generateRepositoryListContextMenu = (
       label: 'View on GitHub',
       action: () => config.onViewOnGitHub(repository),
       enabled: github,
-    },
-    {
-      label: openInShell,
-      action: () => config.onOpenInShell(repository),
-      enabled: !missing,
     },
     {
       label: RevealInFileManagerLabel,

@@ -212,7 +212,6 @@ import {
   launchShell,
   parse as parseShell,
   Shell,
-  ShellError,
 } from '../shells'
 import { ILaunchStats, StatsStore } from '../stats'
 import { hasShownWelcomeFlow, markWelcomeFlowComplete } from '../welcome'
@@ -5677,13 +5676,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
           this._pushError(error)
         )
       } else {
-        const match = await findShellOrDefault(this.selectedShell).catch(e => {
-          throw new ShellError(
-            `${e instanceof Error ? e.message : String(e)} (custom shell enabled: ${useCustomShell}, custom shell path: '${
-              customShell?.path ?? ''
-            }', saved flag: '${localStorage.getItem(useCustomShellKey)}')`
-          )
-        })
+        const match = await findShellOrDefault(this.selectedShell)
         await launchShell(match, path, error => this._pushError(error))
       }
     } catch (error) {

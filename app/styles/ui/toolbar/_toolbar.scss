@@ -7,6 +7,9 @@
 
   display: flex;
   flex-direction: row;
+  align-items: center;
+  padding: 0 8px;
+  gap: 6px;
 
   flex-grow: 0;
   flex-shrink: 0;
@@ -24,12 +27,76 @@
   .sidebar-section {
     display: flex;
     flex-direction: row;
+    align-items: center;
     flex-shrink: 0;
+    min-width: 0;
+  }
 
-    & > :last-child {
-      // Redundant when `.resizable` is used, remove when
-      // enableResizingToolbarButtons() is removed.
-      flex-grow: 1;
+  // Redesign Repository & Branch dropdowns as compact rounded pills
+  // matching the modern ActionToolbar aesthetic.
+  .sidebar-section > .toolbar-dropdown,
+  & > .toolbar-dropdown.branch-button {
+    flex-grow: 0;
+    flex-shrink: 1;
+    height: 34px;
+    max-width: 220px;
+
+    & > .toolbar-button {
+      width: auto;
+      height: 34px;
+      max-height: 34px;
+      max-width: 220px;
+
+      & > button {
+        height: 34px;
+        width: auto;
+        max-width: 220px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        background-color: rgba(128, 128, 128, 0.08);
+        transition: background-color 0.14s ease, border-color 0.14s ease,
+          color 0.14s ease;
+
+        &:not(:disabled):hover {
+          background-color: rgba(128, 128, 128, 0.16);
+          border-color: rgba(128, 128, 128, 0.36);
+        }
+
+        .icon {
+          margin-right: 6px;
+          opacity: 0.85;
+        }
+
+        .text {
+          flex-direction: row;
+          align-items: center;
+          gap: 6px;
+          margin-right: 6px;
+        }
+
+        .title {
+          font-size: 12.5px;
+          font-weight: var(--font-weight-semibold);
+          line-height: 1.25;
+        }
+
+        .description {
+          font-size: 11px;
+          line-height: 1.2;
+          opacity: 0.78;
+        }
+
+        .dropdownArrow {
+          opacity: 0.7;
+        }
+      }
+    }
+
+    &.open > .toolbar-button > button {
+      background-color: var(--toolbar-button-active-background-color);
+      border-color: var(--toolbar-button-active-border-color);
+      color: var(--toolbar-button-active-color);
     }
   }
 
@@ -41,21 +108,17 @@
     }
 
     &.push-pull-button {
-      width: 230px;
+      width: 170px;
 
       &.resizable {
         width: 100%;
       }
     }
     &.branch-toolbar-button {
-      width: 230px;
-
-      &.resizable {
-        width: 100%;
-      }
+      width: auto;
     }
     &.revert-progress {
-      width: 230px;
+      width: 170px;
 
       &.resizable {
         width: 100%;

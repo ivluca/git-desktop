@@ -12,7 +12,6 @@ export type MenuIDs =
   | 'view-repository-on-github'
   | 'compare-on-github'
   | 'branch-on-github'
-  | 'open-in-shell'
   | 'push'
   | 'pull'
   | 'branch'

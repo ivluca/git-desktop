@@ -480,8 +480,6 @@ export class App extends React.Component<IAppProps, IAppState> {
         return this.openBranchOnGitHub('tree')
       case 'create-issue-in-repository-on-github':
         return this.openIssueCreationOnGitHub()
-      case 'open-in-shell':
-        return this.openCurrentRepositoryInShell()
       case 'clone-repository':
         return this.showCloneRepo()
       case 'show-about':
@@ -1468,15 +1466,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     return repository.gitHubRepository.htmlURL
   }
 
-  private openCurrentRepositoryInShell = () => {
-    const repository = this.getRepository()
-    if (!repository) {
-      return
-    }
-
-    this.openInShell(repository)
-  }
-
   private openCurrentRepositoryInExternalEditor() {
     const repository = this.getRepository()
     if (!repository) {
@@ -1745,7 +1734,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             enterpriseAccount={this.getEnterpriseAccount()}
             repository={repository}
             onDismissed={onPopupDismissedFn}
-            selectedShell={this.state.selectedShell}
             selectedTheme={this.state.selectedTheme}
             selectedTabSize={this.state.selectedTabSize}
             hideWhitespaceInDiff={this.state.hideWhitespaceInChangesDiff}
@@ -1757,8 +1745,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             seasonalSnowMode={this.state.seasonalSnowMode}
             useCustomEditor={this.state.useCustomEditor}
             customEditor={this.state.customEditor}
-            useCustomShell={this.state.useCustomShell}
-            customShell={this.state.customShell}
             titleBarStyle={this.state.titleBarStyle}
             repositoryIndicatorsEnabled={this.state.repositoryIndicatorsEnabled}
             onOpenFileInExternalEditor={this.openFileInExternalEditor}
@@ -2373,7 +2359,6 @@ export class App extends React.Component<IAppProps, IAppState> {
             cachedRepoRulesets={this.state.cachedRepoRulesets}
             openFileInExternalEditor={this.openFileInExternalEditor}
             resolvedExternalEditor={this.state.resolvedExternalEditor}
-            openRepositoryInShell={this.openCurrentRepositoryInShell}
           />
         )
       }
@@ -2870,7 +2855,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     const externalEditorLabel = this.state.selectedExternalEditor
       ? this.state.selectedExternalEditor
       : undefined
-    const { useCustomShell, selectedShell } = this.state
     const filterText = this.state.repositoryFilterText
     return (
       <RepositoriesList
@@ -2886,11 +2870,9 @@ export class App extends React.Component<IAppProps, IAppState> {
         }
         onRemoveRepository={this.removeRepository}
         onViewOnGitHub={this.viewOnGitHub}
-        onOpenInShell={this.openInShell}
         onShowRepository={this.showRepository}
         onOpenInExternalEditor={this.openInExternalEditor}
         externalEditorLabel={externalEditorLabel}
-        shellLabel={useCustomShell ? undefined : selectedShell}
         dispatcher={this.props.dispatcher}
       />
     )
@@ -2908,14 +2890,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     if (url) {
       this.props.dispatcher.openInBrowser(url)
     }
-  }
-
-  private openInShell = (repository: Repository | CloningRepository) => {
-    if (!(repository instanceof Repository)) {
-      return
-    }
-
-    this.props.dispatcher.openShell(repository.path)
   }
 
   private openFileInExternalEditor = (fullPath: string) => {
@@ -2999,7 +2973,10 @@ export class App extends React.Component<IAppProps, IAppState> {
 
     const currentState: DropdownState = isOpen ? 'open' : 'closed'
 
-    const tooltip = repository && !isOpen ? repository.path : undefined
+    const tooltip =
+      repository && !isOpen
+        ? `Current repository: ${repository.path}`
+        : undefined
 
     const foldoutWidth = clamp(this.state.sidebarWidth)
 
@@ -3021,7 +2998,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       <ToolbarDropdown
         icon={icon}
         title={title}
-        description={__DARWIN__ ? 'Current Repository' : 'Current repository'}
         tooltip={tooltip}
         foldoutStyle={foldoutStyle}
         onContextMenu={this.onRepositoryToolbarButtonContextMenu}
@@ -3055,7 +3031,6 @@ export class App extends React.Component<IAppProps, IAppState> {
     const items = generateRepositoryListContextMenu({
       onRemoveRepository: this.removeRepository,
       onShowRepository: this.showRepository,
-      onOpenInShell: this.openInShell,
       onOpenInExternalEditor: this.openInExternalEditor,
       askForConfirmationOnRemoveRepository:
         this.state.askForConfirmationOnRepositoryRemoval,
@@ -3064,9 +3039,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       onRemoveRepositoryAlias: onRemoveRepositoryAlias,
       onViewOnGitHub: this.viewOnGitHub,
       repository: repository,
-      shellLabel: this.state.useCustomShell
-        ? undefined
-        : this.state.selectedShell,
     })
 
     showContextualMenu(items)
@@ -3316,7 +3288,6 @@ export class App extends React.Component<IAppProps, IAppState> {
       return null
     }
 
-    const width = clamp(this.state.sidebarWidth)
     const isNativeLinux = __LINUX__ && this.state.titleBarStyle === 'native'
     const showNativeMenu =
       isNativeLinux &&
@@ -3338,10 +3309,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             foldoutState={foldoutState}
           />
         )}
-        <div
-          className="sidebar-section"
-          style={{ width: showNativeMenu ? Math.max(0, width - 42) : width }}
-        >
+        <div className="sidebar-section">
           {this.renderRepositoryToolbarButton()}
         </div>
         {this.renderBranchToolbarButton()}

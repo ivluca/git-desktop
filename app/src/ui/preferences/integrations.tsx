@@ -3,7 +3,6 @@ import { DialogContent } from '../dialog'
 import { LinkButton } from '../lib/link-button'
 import { Row } from '../../ui/lib/row'
 import { Select } from '../lib/select'
-import { Shell, parse as parseShell } from '../../lib/shells'
 import { suggestedExternalEditor } from '../../lib/editors/shared'
 import { CustomIntegrationForm } from './custom-integration-form'
 import { ICustomIntegration } from '../../lib/custom-integration'
@@ -14,27 +13,17 @@ const CustomIntegrationValue = 'other'
 interface IIntegrationsPreferencesProps {
   readonly availableEditors: ReadonlyArray<string>
   readonly selectedExternalEditor: string | null
-  readonly availableShells: ReadonlyArray<Shell>
-  readonly selectedShell: Shell
   readonly useCustomEditor: boolean
   readonly customEditor: ICustomIntegration
-  readonly useCustomShell: boolean
-  readonly customShell: ICustomIntegration
   readonly onSelectedEditorChanged: (editor: string) => void
-  readonly onSelectedShellChanged: (shell: Shell) => void
   readonly onUseCustomEditorChanged: (useCustomEditor: boolean) => void
   readonly onCustomEditorChanged: (customEditor: ICustomIntegration) => void
-  readonly onUseCustomShellChanged: (useCustomShell: boolean) => void
-  readonly onCustomShellChanged: (customShell: ICustomIntegration) => void
 }
 
 interface IIntegrationsPreferencesState {
   readonly selectedExternalEditor: string | null
-  readonly selectedShell: Shell
   readonly useCustomEditor: boolean
   readonly customEditor: ICustomIntegration
-  readonly useCustomShell: boolean
-  readonly customShell: ICustomIntegration
 }
 
 export class Integrations extends React.Component<
@@ -42,18 +31,14 @@ export class Integrations extends React.Component<
   IIntegrationsPreferencesState
 > {
   private customEditorFormRef = React.createRef<CustomIntegrationForm>()
-  private customShellFormRef = React.createRef<CustomIntegrationForm>()
 
   public constructor(props: IIntegrationsPreferencesProps) {
     super(props)
 
     this.state = {
       selectedExternalEditor: this.props.selectedExternalEditor,
-      selectedShell: this.props.selectedShell,
       useCustomEditor: this.props.useCustomEditor,
       customEditor: this.props.customEditor,
-      useCustomShell: this.props.useCustomShell,
-      customShell: this.props.customShell,
     }
   }
 
@@ -72,42 +57,22 @@ export class Integrations extends React.Component<
       }
     }
 
-    const shells = nextProps.availableShells
-    let selectedShell = nextProps.selectedShell
-    if (shells.length) {
-      const indexOf = shells.indexOf(selectedShell)
-      if (indexOf === -1) {
-        selectedShell = shells[0]
-        nextProps.onSelectedShellChanged(selectedShell)
-      }
-    }
-
     this.setState({
       selectedExternalEditor,
-      selectedShell,
     })
   }
 
   public componentDidMount(): void {
     if (enableCustomIntegration()) {
-      const {
-        availableEditors,
-        availableShells,
-        useCustomEditor,
-        useCustomShell,
-      } = this.props
+      const { availableEditors, useCustomEditor } = this.props
 
-      // When there are no available editors or shells, the `Select` component
-      // will have the custom editor or shell already selected, but we need
+      // When there are no available editors, the `Select` component
+      // will have the custom editor already selected, but we need
       // to handle that as initial value, otherwise the custom integration
       // form won't be rendered.
 
       if (availableEditors.length === 0 && !useCustomEditor) {
         this.setSelectedEditor(CustomIntegrationValue)
-      }
-
-      if (availableShells.length === 0 && !useCustomShell) {
-        this.setSelectedShell(CustomIntegrationValue)
       }
     }
   }
@@ -116,14 +81,10 @@ export class Integrations extends React.Component<
     prevProps: IIntegrationsPreferencesProps,
     prevState: IIntegrationsPreferencesState
   ): void {
-    // When the user switches to the custom editor or shell, we want to focus the
+    // When the user switches to the custom editor, we want to focus the
     // path input field.
     if (!prevState.useCustomEditor && this.state.useCustomEditor) {
       this.customEditorFormRef.current?.focus()
-    }
-
-    if (!prevState.useCustomShell && this.state.useCustomShell) {
-      this.customShellFormRef.current?.focus()
     }
   }
 
@@ -149,32 +110,6 @@ export class Integrations extends React.Component<
       })
       this.props.onUseCustomEditorChanged(false)
       this.props.onSelectedEditorChanged(editor)
-    }
-  }
-
-  private onSelectedShellChanged = (
-    event: React.FormEvent<HTMLSelectElement>
-  ) => {
-    const value = event.currentTarget.value
-    if (!value) {
-      return
-    }
-
-    this.setSelectedShell(value)
-  }
-
-  private setSelectedShell = (shell: string) => {
-    if (shell === CustomIntegrationValue) {
-      this.setState({ useCustomShell: true })
-      this.props.onUseCustomShellChanged(true)
-    } else {
-      const parsedValue = parseShell(shell)
-      this.setState({
-        useCustomShell: false,
-        selectedShell: parsedValue,
-      })
-      this.props.onSelectedShellChanged(parsedValue)
-      this.props.onUseCustomShellChanged(false)
     }
   }
 
@@ -286,75 +221,12 @@ export class Integrations extends React.Component<
     this.props.onCustomEditorChanged(customEditor)
   }
 
-  private renderSelectedShell() {
-    const options = this.props.availableShells
-    const { selectedShell, useCustomShell } = this.state
-
-    return (
-      <Select
-        label={enableCustomIntegration() ? undefined : 'Shell'}
-        aria-label="Shell"
-        value={useCustomShell ? CustomIntegrationValue : selectedShell}
-        onChange={this.onSelectedShellChanged}
-      >
-        {options.map(n => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-        {enableCustomIntegration() && (
-          <option key={CustomIntegrationValue} value={CustomIntegrationValue}>
-            {__DARWIN__ ? 'Configure Custom Shell…' : 'Configure custom shell…'}
-          </option>
-        )}
-      </Select>
-    )
-  }
-
-  private renderCustomShell() {
-    return (
-      <Row>
-        <CustomIntegrationForm
-          id="custom-shell"
-          ref={this.customShellFormRef}
-          path={this.state.customShell.path}
-          arguments={this.state.customShell.arguments}
-          onPathChanged={this.onCustomShellPathChanged}
-          onArgumentsChanged={this.onCustomShellArgumentsChanged}
-        />
-      </Row>
-    )
-  }
-
-  private onCustomShellPathChanged = (path: string, bundleID?: string) => {
-    const customShell: ICustomIntegration = {
-      path,
-      bundleID,
-      arguments: this.state.customShell.arguments ?? [],
-    }
-
-    this.setState({ customShell })
-    this.props.onCustomShellChanged(customShell)
-  }
-
-  private onCustomShellArgumentsChanged = (args: string) => {
-    const customShell: ICustomIntegration = {
-      path: this.state.customShell.path ?? '',
-      bundleID: this.state.customShell.bundleID,
-      arguments: args,
-    }
-
-    this.setState({ customShell })
-    this.props.onCustomShellChanged(customShell)
-  }
-
   public render() {
     if (!enableCustomIntegration()) {
       return (
         <DialogContent>
           <h2>Applications</h2>
           <Row>{this.renderExternalEditor()}</Row>
-          <Row>{this.renderSelectedShell()}</Row>
         </DialogContent>
       )
     }
@@ -368,13 +240,6 @@ export class Integrations extends React.Component<
           <Row>{this.renderExternalEditor()}</Row>
           {this.state.useCustomEditor && this.renderCustomExternalEditor()}
           {this.renderNoExternalEditorHint()}
-        </fieldset>
-        <fieldset>
-          <legend>
-            <h2>Shell</h2>
-          </legend>
-          <Row>{this.renderSelectedShell()}</Row>
-          {this.state.useCustomShell && this.renderCustomShell()}
         </fieldset>
       </DialogContent>
     )

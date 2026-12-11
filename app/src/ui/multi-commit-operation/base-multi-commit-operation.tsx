@@ -49,7 +49,6 @@ export interface IMultiCommitOperationProps {
    */
   readonly openFileInExternalEditor: (path: string) => void
   readonly resolvedExternalEditor: string | null
-  readonly openRepositoryInShell: (repository: Repository) => void
 }
 
 /** A base component for the shared logic of multi commit operations. */
@@ -180,7 +179,6 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
           repository,
           resolvedExternalEditor,
           openFileInExternalEditor,
-          openRepositoryInShell,
           dispatcher,
           workingDirectory,
           state,
@@ -212,7 +210,6 @@ export abstract class BaseMultiCommitOperation extends React.Component<IMultiCom
             onAbort={this.onConfirmingAbort}
             onDismissed={this.onConflictsDialogDismissed}
             openFileInExternalEditor={openFileInExternalEditor}
-            openRepositoryInShell={openRepositoryInShell}
             someConflictsHaveBeenResolved={this.setConflictsHaveBeenResolved}
           />
         )
