@@ -30,6 +30,10 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
   - Desktop notifications via `notify-send`.
   - Built-in **Check for Updates** in **Help -> About** querying `ivluca/git-desktop` GitHub Releases.
 
+### Action Toolbar & Multi-Stash Workflow
+- **Left-Aligned Action Toolbar**: Dedicated icon-over-label controls for **Fetch**, **Pull** (with incoming commit badge), **Push** (with outgoing badge, branch/repo publish, and right-click force-push), **Stash**, **Pop**, and **Terminal**.
+- **Standard Git Stash Stack**: Multi-entry `git stash push -u` (all changes or 1/multiple selected files) and an interactive **Pop** picker to selectively pop or drop any stash entry with 3-way conflict warnings and full CLI Terminal sync.
+
 ### Integrated Terminal
 - **Built-in Multi-tab PTY Terminal**: Powered by Rust `portable-pty` and lazy-loaded `xterm.js` with truecolor (`xterm-256color`) support, ideal for running AI CLIs and Git commands directly inside the workspace.
 - **Quick Toggle & Persistence**: Open or hide from the top bar **Terminal** button or ``Ctrl+` `` / ``Ctrl+Shift+` ``; active sessions stay alive when hiding the panel or switching repositories, and automatically close their tab on `exit`.
@@ -37,7 +41,7 @@ A fast, lightweight Linux port of [shiftkey/desktop](https://github.com/shiftkey
 
 ### Markdown & Diff Experience
 - **Built-in Markdown Preview**: `Diff | Preview` toggle (or `Ctrl+Shift+V` shortcut) on `.md` / `.markdown` files in both **Changes** and **History** views, supporting GFM tables, task lists, local repository images, automatic code-block wrapping, syntax-highlighted fenced code blocks, and sanitized external/anchor links.
-- **File Filter & Tree View**: Filter changed files by name/extension and switch between flat **List** and collapsible folder **Tree** view in both **Changes** and **History**.
+- **File Filter & IDE Tree View**: Filter changed files by name/extension and switch between flat **List** and collapsible **Tree** view with single-child folder folding (`Controller/Component`), tri-state folder checkboxes, colored file-type icons, and Git-status colored filenames in both **Changes** and **History**.
 - **Copy File Path**: One-click copy button next to the file path on `DiffHeader`.
 - **Custom Typography**: Unified **File -> Options -> Fonts & Diff** tab to customize font family & font size for Diff Code, Markdown Preview, and Terminal with live preview.
 - **Clean Diff Header**: Diff display (`Unified` / `Split`) and `Hide whitespace changes` moved into **File -> Options -> Appearance**.
@@ -92,7 +96,7 @@ src-tauri/target/release/bundle/deb/GitHub Desktop_<version>_amd64.deb
 3. **Install & launch**:
 
 ```sh
-sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.4.0_amd64.deb"
+sudo apt install --reinstall "./src-tauri/target/release/bundle/deb/GitHub Desktop_1.5.0_amd64.deb"
 github-desktop
 ```
 
