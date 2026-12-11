@@ -1,7 +1,9 @@
 import * as React from 'react'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
+import { Checkbox, CheckboxValue } from './checkbox'
 import { FileViewMode, IFileTreeDirRow } from './file-tree'
+import { renderTreeFolderIcon } from './file-icons'
 
 interface IFileListFilterBarProps {
   readonly filterText: string
@@ -83,30 +85,14 @@ export class FileListFilterBar extends React.PureComponent<IFileListFilterBarPro
   }
 }
 
-export const TREE_INDENT_STEP = 16
-
-export const TreeIndentGuides: React.FC<{ readonly depth: number }> = ({
-  depth,
-}) => {
-  if (depth <= 0) {
-    return null
-  }
-  const guides: JSX.Element[] = []
-  for (let i = 0; i < depth; i++) {
-    guides.push(
-      <span
-        key={i}
-        className="tree-indent-guide"
-        style={{ left: `${18 + i * TREE_INDENT_STEP}px` }}
-      />
-    )
-  }
-  return <>{guides}</>
-}
+export const TREE_INDENT_STEP = 18
 
 interface IFileTreeDirRowItemProps {
   readonly row: IFileTreeDirRow
   readonly onToggleDir: (dirPath: string) => void
+  readonly checkboxValue?: CheckboxValue
+  readonly disableCheckbox?: boolean
+  readonly onToggleInclude?: (dirPath: string, include: boolean) => void
 }
 
 /** Renders a collapsible directory row in a file tree. */
@@ -116,22 +102,66 @@ export class FileTreeDirRowItem extends React.PureComponent<IFileTreeDirRowItemP
     this.props.onToggleDir(this.props.row.dirPath)
   }
 
+  private onCheckboxContainerEvent = (
+    event: React.MouseEvent<HTMLSpanElement>
+  ) => {
+    event.stopPropagation()
+  }
+
+  private onCheckboxChange = (event: React.FormEvent<HTMLInputElement>) => {
+    this.props.onToggleInclude?.(
+      this.props.row.dirPath,
+      event.currentTarget.checked
+    )
+  }
+
   public render() {
-    const { row } = this.props
+    const { row, checkboxValue, disableCheckbox } = this.props
+    const countLabel = `${row.fileCount} ${
+      row.fileCount === 1 ? 'file' : 'files'
+    }`
 
     return (
       // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
       <div
-        className="file-tree-dir-row"
+        className={
+          row.isRoot
+            ? 'file-tree-dir-row file-tree-root-row'
+            : 'file-tree-dir-row'
+        }
         style={{ paddingLeft: `${row.depth * TREE_INDENT_STEP + 6}px` }}
         onClick={this.onClick}
       >
-        <TreeIndentGuides depth={row.depth} />
         <Octicon
-          symbol={row.isCollapsed ? octicons.chevronRight : octicons.chevronDown}
+          symbol={
+            row.isCollapsed ? octicons.chevronRight : octicons.chevronDown
+          }
           className="dir-chevron"
         />
-        <span className="dir-name">{row.name}</span>
+        {checkboxValue !== undefined && (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <span
+            className="dir-checkbox-wrap"
+            onMouseDown={this.onCheckboxContainerEvent}
+            onClick={this.onCheckboxContainerEvent}
+          >
+            <Checkbox
+              tabIndex={-1}
+              value={checkboxValue}
+              onChange={this.onCheckboxChange}
+              disabled={disableCheckbox}
+            />
+          </span>
+        )}
+        {renderTreeFolderIcon()}
+        {row.isRoot ? (
+          <span className="dir-root-count">{countLabel}</span>
+        ) : (
+          <>
+            <span className="dir-name">{row.name}</span>
+            <span className="dir-count">{countLabel}</span>
+          </>
+        )}
       </div>
     )
   }

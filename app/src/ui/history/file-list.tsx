@@ -13,7 +13,6 @@ import {
   FileListFilterBar,
   FileTreeDirRowItem,
   TREE_INDENT_STEP,
-  TreeIndentGuides,
 } from '../lib/file-list-filter-bar'
 
 interface IFileListProps {
@@ -111,16 +110,18 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
     }
 
     const isTreeMode = this.state.viewMode === 'tree'
-    const indent = isTreeMode ? item.depth * TREE_INDENT_STEP + 6 : 0
+    const indent = isTreeMode
+      ? item.depth * TREE_INDENT_STEP + 6 + TREE_INDENT_STEP
+      : 0
     return (
       <div
         className={isTreeMode ? 'file-tree-file-wrap' : undefined}
         style={isTreeMode ? { paddingLeft: `${indent}px` } : undefined}
       >
-        {isTreeMode && <TreeIndentGuides depth={item.depth} />}
         <CommittedFileItem
           file={item.file}
           displayPath={isTreeMode ? item.name : undefined}
+          treeMode={isTreeMode}
           availableWidth={Math.max(0, this.props.availableWidth - indent)}
           focused={this.state.focusedRow === row}
         />
@@ -181,7 +182,7 @@ export class FileList extends React.Component<IFileListProps, IFileListState> {
         <List
           rowRenderer={this.renderFile}
           rowCount={rows.length}
-          rowHeight={29}
+          rowHeight={this.state.viewMode === 'tree' ? 25 : 29}
           selectedRows={this.selectedRowsForFile(rows)}
           onSelectedRowChanged={this.onSelectedRowChanged}
           onRowClick={this.onRowClick}

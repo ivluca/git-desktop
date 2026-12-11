@@ -1,8 +1,10 @@
 import * as React from 'react'
+import classNames from 'classnames'
 
-import { CommittedFileChange } from '../../models/status'
+import { AppFileStatusKind, CommittedFileChange } from '../../models/status'
 import { mapStatus } from '../../lib/status'
 import { PathLabel } from '../lib/path-label'
+import { renderFileTypeIcon } from '../lib/file-icons'
 import { Octicon, iconForStatus } from '../octicons'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import { TooltipDirection } from '../lib/tooltip'
@@ -12,6 +14,24 @@ interface ICommittedFileItemProps {
   readonly file: CommittedFileChange
   readonly focused: boolean
   readonly displayPath?: string
+  readonly treeMode?: boolean
+}
+
+function getTreeStatusClass(kind: AppFileStatusKind): string {
+  switch (kind) {
+    case AppFileStatusKind.New:
+    case AppFileStatusKind.Untracked:
+      return 'tree-status-new'
+    case AppFileStatusKind.Deleted:
+      return 'tree-status-deleted'
+    case AppFileStatusKind.Renamed:
+    case AppFileStatusKind.Copied:
+      return 'tree-status-renamed'
+    case AppFileStatusKind.Conflicted:
+      return 'tree-status-conflicted'
+    default:
+      return 'tree-status-modified'
+  }
 }
 
 export class CommittedFileItem extends React.Component<ICommittedFileItemProps> {
@@ -31,23 +51,45 @@ export class CommittedFileItem extends React.Component<ICommittedFileItemProps> 
 
     return (
       <div className="file">
-        <PathLabel
-          path={this.props.displayPath ?? file.path}
-          status={file.status}
-          availableWidth={availablePathWidth}
-          ariaHidden={true}
-        />
-        <TooltippedContent
-          ancestorFocused={focused}
-          openOnFocus={true}
-          tooltip={fileStatus}
-          direction={TooltipDirection.NORTH}
-        >
-          <Octicon
-            symbol={iconForStatus(status)}
-            className={'status status-' + fileStatus.toLowerCase()}
-          />
-        </TooltippedContent>
+        {this.props.treeMode ? (
+          <>
+            {renderFileTypeIcon(file.path)}
+            <TooltippedContent
+              tooltip={`${file.path} (${fileStatus})`}
+              direction={TooltipDirection.NORTH}
+              className="tree-file-label-wrap"
+            >
+              <span
+                className={classNames(
+                  'tree-file-name',
+                  getTreeStatusClass(status.kind)
+                )}
+              >
+                {this.props.displayPath ?? file.path}
+              </span>
+            </TooltippedContent>
+          </>
+        ) : (
+          <>
+            <PathLabel
+              path={this.props.displayPath ?? file.path}
+              status={file.status}
+              availableWidth={availablePathWidth}
+              ariaHidden={true}
+            />
+            <TooltippedContent
+              ancestorFocused={focused}
+              openOnFocus={true}
+              tooltip={fileStatus}
+              direction={TooltipDirection.NORTH}
+            >
+              <Octicon
+                symbol={iconForStatus(status)}
+                className={'status status-' + fileStatus.toLowerCase()}
+              />
+            </TooltippedContent>
+          </>
+        )}
       </div>
     )
   }

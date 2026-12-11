@@ -1,10 +1,16 @@
 import * as React from 'react'
+import classNames from 'classnames'
 
 import { PathLabel } from '../lib/path-label'
+import { renderFileTypeIcon } from '../lib/file-icons'
 import { Octicon, iconForStatus } from '../octicons'
+import * as octicons from '../octicons/octicons.generated'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { mapStatus } from '../../lib/status'
-import { WorkingDirectoryFileChange } from '../../models/status'
+import {
+  AppFileStatusKind,
+  WorkingDirectoryFileChange,
+} from '../../models/status'
 import { TooltipDirection } from '../lib/tooltip'
 import { TooltippedContent } from '../lib/tooltipped-content'
 import { AriaLiveContainer } from '../accessibility/aria-live-container'
@@ -17,7 +23,25 @@ interface IChangedFileProps {
   readonly checkboxTooltip?: string
   readonly focused: boolean
   readonly displayPath?: string
+  readonly treeMode?: boolean
   readonly onIncludeChanged: (path: string, include: boolean) => void
+}
+
+function getTreeStatusClass(kind: AppFileStatusKind): string {
+  switch (kind) {
+    case AppFileStatusKind.New:
+    case AppFileStatusKind.Untracked:
+      return 'tree-status-new'
+    case AppFileStatusKind.Deleted:
+      return 'tree-status-deleted'
+    case AppFileStatusKind.Renamed:
+    case AppFileStatusKind.Copied:
+      return 'tree-status-renamed'
+    case AppFileStatusKind.Conflicted:
+      return 'tree-status-conflicted'
+    default:
+      return 'tree-status-modified'
+  }
 }
 
 /** a changed file in the working directory for a given repository */
@@ -84,25 +108,52 @@ export class ChangedFile extends React.Component<IChangedFileProps, {}> {
           />
         </TooltippedContent>
 
-        <PathLabel
-          path={this.props.displayPath ?? path}
-          status={status}
-          availableWidth={availablePathWidth}
-          ariaHidden={true}
-        />
-
         <AriaLiveContainer message={pathScreenReaderMessage} />
-        <TooltippedContent
-          ancestorFocused={focused}
-          openOnFocus={true}
-          tooltip={fileStatus}
-          direction={TooltipDirection.EAST}
-        >
-          <Octicon
-            symbol={iconForStatus(status)}
-            className={'status status-' + fileStatus.toLowerCase()}
-          />
-        </TooltippedContent>
+        {this.props.treeMode ? (
+          <>
+            {renderFileTypeIcon(path)}
+            <TooltippedContent
+              tooltip={`${path} (${fileStatus})`}
+              direction={TooltipDirection.EAST}
+              className="tree-file-label-wrap"
+            >
+              <span
+                className={classNames(
+                  'tree-file-name',
+                  getTreeStatusClass(status.kind)
+                )}
+              >
+                {this.props.displayPath ?? path}
+              </span>
+            </TooltippedContent>
+            {status.kind === AppFileStatusKind.Conflicted && (
+              <Octicon
+                symbol={octicons.alert}
+                className="tree-conflict-icon"
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <PathLabel
+              path={this.props.displayPath ?? path}
+              status={status}
+              availableWidth={availablePathWidth}
+              ariaHidden={true}
+            />
+            <TooltippedContent
+              ancestorFocused={focused}
+              openOnFocus={true}
+              tooltip={fileStatus}
+              direction={TooltipDirection.EAST}
+            >
+              <Octicon
+                symbol={iconForStatus(status)}
+                className={'status status-' + fileStatus.toLowerCase()}
+              />
+            </TooltippedContent>
+          </>
+        )}
       </div>
     )
   }

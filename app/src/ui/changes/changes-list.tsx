@@ -55,12 +55,12 @@ import {
   FileTreeRow,
   FileViewMode,
   getDisplayedFileRows,
+  ROOT_TREE_DIR_PATH,
 } from '../lib/file-tree'
 import {
   FileListFilterBar,
   FileTreeDirRowItem,
   TREE_INDENT_STEP,
-  TreeIndentGuides,
 } from '../lib/file-list-filter-bar'
 import { TooltipDirection } from '../lib/tooltip'
 import { Popup } from '../../models/popup'
@@ -71,6 +71,7 @@ import { IAheadBehind } from '../../models/branch'
 import { StashDiffViewerId } from '../stashing'
 
 const RowHeight = 29
+const TreeRowHeight = 25
 const StashIcon: OcticonSymbolVariant = {
   w: 16,
   h: 16,
@@ -353,8 +354,58 @@ export class ChangesList extends React.Component<
     this.props.onSelectAll(include)
   }
 
+  private getDirCheckboxValue(dirPath: string): CheckboxValue {
+    const { workingDirectory, rebaseConflictState } = this.props
+    if (dirPath === ROOT_TREE_DIR_PATH) {
+      return getIncludeAllValue(workingDirectory, rebaseConflictState)
+    }
+
+    const prefix = `${dirPath}/`
+    const dirFiles = workingDirectory.files.filter(f =>
+      f.path.startsWith(prefix)
+    )
+    if (dirFiles.length === 0) {
+      return CheckboxValue.Off
+    }
+
+    let allIncluded = true
+    let noneIncluded = true
+    for (const file of dirFiles) {
+      const sel = file.selection.getSelectionType()
+      if (sel !== DiffSelectionType.All) {
+        allIncluded = false
+      }
+      if (sel !== DiffSelectionType.None) {
+        noneIncluded = false
+      }
+    }
+
+    if (allIncluded) {
+      return CheckboxValue.On
+    }
+    if (noneIncluded) {
+      return CheckboxValue.Off
+    }
+    return CheckboxValue.Mixed
+  }
+
+  private onToggleDirInclude = (dirPath: string, include: boolean) => {
+    if (dirPath === ROOT_TREE_DIR_PATH) {
+      this.props.onSelectAll(include)
+      return
+    }
+
+    const prefix = `${dirPath}/`
+    for (const file of this.props.workingDirectory.files) {
+      if (file.path.startsWith(prefix)) {
+        this.props.onIncludeChanged(file.path, include)
+      }
+    }
+  }
+
   private renderRow = (row: number): JSX.Element => {
     const {
+      workingDirectory,
       rebaseConflictState,
       isCommitting,
       onIncludeChanged,
@@ -366,13 +417,28 @@ export class ChangesList extends React.Component<
       return <></>
     }
 
+    const disableAllCheckbox =
+      workingDirectory.files.length === 0 ||
+      isCommitting ||
+      rebaseConflictState !== null
+
     if (item.kind === 'dir') {
-      return <FileTreeDirRowItem row={item} onToggleDir={this.onToggleDir} />
+      return (
+        <FileTreeDirRowItem
+          row={item}
+          onToggleDir={this.onToggleDir}
+          checkboxValue={this.getDirCheckboxValue(item.dirPath)}
+          disableCheckbox={disableAllCheckbox}
+          onToggleInclude={this.onToggleDirInclude}
+        />
+      )
     }
 
     const file = item.file
     const isTreeMode = this.state.viewMode === 'tree'
-    const indent = isTreeMode ? item.depth * TREE_INDENT_STEP + 6 : 0
+    const indent = isTreeMode
+      ? item.depth * TREE_INDENT_STEP + 6 + TREE_INDENT_STEP
+      : 0
     const selection = file.selection.getSelectionType()
     const { submoduleStatus } = file.status
 
@@ -413,6 +479,7 @@ export class ChangesList extends React.Component<
       <ChangedFile
         file={file}
         displayPath={isTreeMode ? item.name : undefined}
+        treeMode={isTreeMode}
         include={isPartiallyCommittableSubmodule && include ? null : include}
         key={file.id}
         onIncludeChanged={onIncludeChanged}
@@ -429,7 +496,6 @@ export class ChangesList extends React.Component<
           className="file-tree-file-wrap"
           style={{ paddingLeft: `${indent}px` }}
         >
-          <TreeIndentGuides depth={item.depth} />
           {changedFile}
         </div>
       )
@@ -446,7 +512,42 @@ export class ChangesList extends React.Component<
   }
 
   private onStashChanges = () => {
-    this.props.dispatcher.createStashForCurrentBranch(this.props.repository)
+    this.props.dispatcher.stashWorkingDirectoryChanges(this.props.repository)
+  }
+
+  private onStashSelectedFiles = (
+    files: ReadonlyArray<WorkingDirectoryFileChange>
+  ) => {
+    this.props.dispatcher.stashWorkingDirectoryChanges(
+      this.props.repository,
+      files
+    )
+  }
+
+  private getStashSelectedChangesMenuItem = (
+    files: ReadonlyArray<WorkingDirectoryFileChange>
+  ): IMenuItem => {
+    const hasConflicts =
+      this.props.conflictState !== null ||
+      hasConflictedFiles(this.props.workingDirectory)
+    const label =
+      files.length === 1
+        ? __DARWIN__
+          ? 'Stash Changes'
+          : 'Stash changes'
+        : __DARWIN__
+        ? `Stash ${files.length} Selected Changes`
+        : `Stash ${files.length} selected changes`
+
+    return {
+      label,
+      action: () => this.onStashSelectedFiles(files),
+      enabled:
+        files.length > 0 &&
+        this.props.branch !== null &&
+        !hasConflicts &&
+        !this.props.isCommitting,
+    }
   }
 
   private onDiscardChanges = (files: ReadonlyArray<string>) => {
@@ -505,7 +606,6 @@ export class ChangesList extends React.Component<
     }
 
     const hasLocalChanges = this.props.workingDirectory.files.length > 0
-    const hasStash = this.props.stashEntry !== null
     const hasConflicts =
       this.props.conflictState !== null ||
       hasConflictedFiles(this.props.workingDirectory)
@@ -513,9 +613,9 @@ export class ChangesList extends React.Component<
     const stashAllChangesLabel = __DARWIN__
       ? 'Stash All Changes'
       : 'Stash all changes'
-    const confirmStashAllChangesLabel = __DARWIN__
-      ? 'Stash All Changes…'
-      : 'Stash all changes…'
+    const includedFiles = this.props.workingDirectory.files.filter(
+      f => f.selection.getSelectionType() !== DiffSelectionType.None
+    )
 
     const items: IMenuItem[] = [
       {
@@ -523,12 +623,26 @@ export class ChangesList extends React.Component<
         action: this.onDiscardAllChanges,
         enabled: hasLocalChanges,
       },
-      {
-        label: hasStash ? confirmStashAllChangesLabel : stashAllChangesLabel,
-        action: this.onStashChanges,
-        enabled: hasLocalChanges && this.props.branch !== null && !hasConflicts,
-      },
     ]
+
+    if (
+      includedFiles.length > 0 &&
+      includedFiles.length < this.props.workingDirectory.files.length
+    ) {
+      items.push({
+        label: __DARWIN__
+          ? `Stash ${includedFiles.length} Included Changes`
+          : `Stash ${includedFiles.length} included changes`,
+        action: () => this.onStashSelectedFiles(includedFiles),
+        enabled: this.props.branch !== null && !hasConflicts,
+      })
+    }
+
+    items.push({
+      label: stashAllChangesLabel,
+      action: this.onStashChanges,
+      enabled: hasLocalChanges && this.props.branch !== null && !hasConflicts,
+    })
 
     showContextualMenu(items)
   }
@@ -657,6 +771,7 @@ export class ChangesList extends React.Component<
 
     const items: IMenuItem[] = [
       this.getDiscardChangesMenuItem(paths),
+      this.getStashSelectedChangesMenuItem(selectedFiles),
       { type: 'separator' },
     ]
     if (paths.length === 1) {
@@ -809,14 +924,43 @@ export class ChangesList extends React.Component<
     event: React.MouseEvent<HTMLDivElement>
   ) => {
     const item = this.getDisplayedRows()[row]
-    if (!item || item.kind !== 'file') {
+    if (!item || this.props.isCommitting) {
       return
     }
-    const file = item.file
 
-    if (this.props.isCommitting) {
+    if (item.kind === 'dir') {
+      if (this.props.rebaseConflictState !== null) {
+        return
+      }
+      if (item.isRoot) {
+        this.onContextMenu(event)
+        return
+      }
+      event.preventDefault()
+      const prefix = `${item.dirPath}/`
+      const dirFiles = this.props.workingDirectory.files.filter(f =>
+        f.path.startsWith(prefix)
+      )
+      const hasConflicts =
+        this.props.conflictState !== null ||
+        hasConflictedFiles(this.props.workingDirectory)
+      const noun = dirFiles.length === 1 ? 'change' : 'changes'
+      showContextualMenu([
+        {
+          label: __DARWIN__
+            ? `Stash ${dirFiles.length} ${
+                dirFiles.length === 1 ? 'Change' : 'Changes'
+              } in "${item.name}"`
+            : `Stash ${dirFiles.length} ${noun} in "${item.name}"`,
+          action: () => this.onStashSelectedFiles(dirFiles),
+          enabled:
+            dirFiles.length > 0 && this.props.branch !== null && !hasConflicts,
+        },
+      ])
       return
     }
+
+    const file = item.file
 
     event.preventDefault()
 
@@ -1113,29 +1257,31 @@ export class ChangesList extends React.Component<
             'file-tree-mode': this.state.viewMode === 'tree',
           })}
         >
-          <div
-            className="header"
-            onContextMenu={this.onContextMenu}
-            ref={this.headerRef}
-          >
-            <TooltippedContent
-              tooltip={selectedChangesDescription}
-              direction={TooltipDirection.NORTH}
-              openOnFocus={true}
+          {(this.state.viewMode !== 'tree' || files.length === 0) && (
+            <div
+              className="header"
+              onContextMenu={this.onContextMenu}
+              ref={this.headerRef}
             >
-              <Checkbox
-                ref={this.includeAllCheckBoxRef}
-                label={filesDescription}
-                value={includeAllValue}
-                onChange={this.onIncludeAllChanged}
-                disabled={disableAllCheckbox}
-                ariaDescribedBy="changesDescription"
-              />
-            </TooltippedContent>
-            <div className="sr-only" id="changesDescription">
-              {selectedChangesDescription}
+              <TooltippedContent
+                tooltip={selectedChangesDescription}
+                direction={TooltipDirection.NORTH}
+                openOnFocus={true}
+              >
+                <Checkbox
+                  ref={this.includeAllCheckBoxRef}
+                  label={filesDescription}
+                  value={includeAllValue}
+                  onChange={this.onIncludeAllChanged}
+                  disabled={disableAllCheckbox}
+                  ariaDescribedBy="changesDescription"
+                />
+              </TooltippedContent>
+              <div className="sr-only" id="changesDescription">
+                {selectedChangesDescription}
+              </div>
             </div>
-          </div>
+          )}
           <FileListFilterBar
             filterText={this.state.filterText}
             onFilterTextChanged={this.onFilterTextChanged}
@@ -1145,7 +1291,9 @@ export class ChangesList extends React.Component<
           <List
             id="changes-list"
             rowCount={displayedRows.length}
-            rowHeight={RowHeight}
+            rowHeight={
+              this.state.viewMode === 'tree' ? TreeRowHeight : RowHeight
+            }
             rowRenderer={this.renderRow}
             selectedRows={selectedDisplayedRows}
             selectionMode="multi"

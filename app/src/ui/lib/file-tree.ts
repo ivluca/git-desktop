@@ -1,5 +1,7 @@
 export type FileViewMode = 'list' | 'tree'
 
+export const ROOT_TREE_DIR_PATH = '__root__'
+
 export interface IFilteredFileItem<T extends { readonly path: string }> {
   readonly file: T
   readonly originalIndex: number
@@ -12,6 +14,7 @@ export interface IFileTreeDirRow {
   readonly depth: number
   readonly fileCount: number
   readonly isCollapsed: boolean
+  readonly isRoot?: boolean
 }
 
 export interface IFileTreeFileRow<T extends { readonly path: string }> {
@@ -63,11 +66,31 @@ function createDirNode<T extends { readonly path: string }>(
   }
 }
 
+/** Collapse linear single-child directory chains such as `Controller` -> `Component` into `Controller/Component`. */
+function compactDirChain<T extends { readonly path: string }>(
+  startNode: ITreeDirNode<T>
+): { readonly displayName: string; readonly targetNode: ITreeDirNode<T> } {
+  let displayName = startNode.name
+  let current = startNode
+
+  while (current.files.length === 0 && current.dirs.size === 1) {
+    const onlyChild = current.dirs.values().next().value!
+    displayName = `${displayName}/${onlyChild.name}`
+    current = onlyChild
+  }
+
+  return { displayName, targetNode: current }
+}
+
 /** Build a flattened list of directory and file rows for tree display. */
 export function buildFileTreeRows<T extends { readonly path: string }>(
   items: ReadonlyArray<IFilteredFileItem<T>>,
   collapsedDirs: ReadonlySet<string>
 ): ReadonlyArray<FileTreeRow<T>> {
+  if (items.length === 0) {
+    return []
+  }
+
   const root = createDirNode<T>('', '')
 
   for (const item of items) {
@@ -92,23 +115,35 @@ export function buildFileTreeRows<T extends { readonly path: string }>(
   }
 
   const rows: Array<FileTreeRow<T>> = []
+  const isRootCollapsed = collapsedDirs.has(ROOT_TREE_DIR_PATH)
+
+  rows.push({
+    kind: 'dir',
+    dirPath: ROOT_TREE_DIR_PATH,
+    name: '',
+    depth: 0,
+    fileCount: root.fileCount,
+    isCollapsed: isRootCollapsed,
+    isRoot: true,
+  })
 
   function walk(node: ITreeDirNode<T>, depth: number) {
     const sortedDirs = Array.from(node.dirs.values()).sort((a, b) =>
       a.name.localeCompare(b.name)
     )
-    for (const dir of sortedDirs) {
-      const isCollapsed = collapsedDirs.has(dir.dirPath)
+    for (const rawDir of sortedDirs) {
+      const { displayName, targetNode } = compactDirChain(rawDir)
+      const isCollapsed = collapsedDirs.has(targetNode.dirPath)
       rows.push({
         kind: 'dir',
-        dirPath: dir.dirPath,
-        name: dir.name,
+        dirPath: targetNode.dirPath,
+        name: displayName,
         depth,
-        fileCount: dir.fileCount,
+        fileCount: targetNode.fileCount,
         isCollapsed,
       })
       if (!isCollapsed) {
-        walk(dir, depth + 1)
+        walk(targetNode, depth + 1)
       }
     }
 
@@ -126,7 +161,10 @@ export function buildFileTreeRows<T extends { readonly path: string }>(
     }
   }
 
-  walk(root, 0)
+  if (!isRootCollapsed) {
+    walk(root, 1)
+  }
+
   return rows
 }
 

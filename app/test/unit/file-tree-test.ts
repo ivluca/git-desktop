@@ -2,6 +2,7 @@ import {
   filterFiles,
   buildFileTreeRows,
   getDisplayedFileRows,
+  ROOT_TREE_DIR_PATH,
 } from '../../src/ui/lib/file-tree'
 
 const sampleFiles = [
@@ -20,29 +21,29 @@ describe('file-tree', () => {
     ])
   })
 
-  it('builds sorted tree rows with directories before files', () => {
+  it('builds root summary row, folds single-child folders, and sorts dirs before files', () => {
     const filtered = filterFiles(sampleFiles, '')
     const rows = buildFileTreeRows(filtered, new Set())
 
     expect(
       rows.map(r =>
         r.kind === 'dir'
-          ? `dir:${r.depth}:${r.name}(${r.fileCount})`
+          ? `dir:${r.depth}:${r.isRoot ? 'ROOT' : r.name}(${r.fileCount})`
           : `file:${r.depth}:${r.name}`
       )
     ).toEqual([
-      'dir:0:docs(1)',
-      'file:1:guide.md',
-      'dir:0:src(2)',
-      'dir:1:ui(2)',
+      'dir:0:ROOT(4)',
+      'dir:1:docs(1)',
+      'file:2:guide.md',
+      'dir:1:src/ui(2)',
       'dir:2:diff(1)',
       'file:3:index.tsx',
       'file:2:app.tsx',
-      'file:0:README.md',
+      'file:1:README.md',
     ])
   })
 
-  it('hides children of collapsed directories', () => {
+  it('hides children of collapsed directories and collapsed root', () => {
     const rows = getDisplayedFileRows(
       sampleFiles,
       '',
@@ -52,6 +53,21 @@ describe('file-tree', () => {
 
     expect(
       rows.map(r => (r.kind === 'dir' ? `dir:${r.dirPath}` : r.name))
-    ).toEqual(['dir:docs', 'guide.md', 'dir:src', 'dir:src/ui', 'README.md'])
+    ).toEqual([
+      `dir:${ROOT_TREE_DIR_PATH}`,
+      'dir:docs',
+      'guide.md',
+      'dir:src/ui',
+      'README.md',
+    ])
+
+    const collapsedRootRows = getDisplayedFileRows(
+      sampleFiles,
+      '',
+      'tree',
+      new Set([ROOT_TREE_DIR_PATH])
+    )
+    expect(collapsedRootRows).toHaveLength(1)
+    expect(collapsedRootRows[0].kind).toBe('dir')
   })
 })
